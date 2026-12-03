@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Motion Vote</title>
+<title>Motion Vote – Voting</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e08a00'/%3E%3Cpath d='M16 18l16 28 16-28' fill='none' stroke='white' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 :root{--teal:#165c7d;--ink:#18202b;--muted:#667085;--line:#dfe3ea}
 *{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:var(--ink);font-family:"Segoe UI",Arial,sans-serif}
@@ -16,6 +17,7 @@ input{width:100%;font-size:17px;padding:11px 12px;border:1px solid #c7ced8;borde
 input:focus{outline:2px solid rgba(22,92,125,.35);border-color:var(--teal)}
 .who{font-size:14px;margin-top:6px;min-height:20px}.who.ok{color:#157a4b;font-weight:700}.who.warn{color:#8a6100}
 .hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.final{font-size:13px;font-weight:700;color:#8a6100;background:#fff8e6;border:1px solid #e0c36a;border-radius:8px;padding:8px 10px;margin-top:12px}
 .btns{display:grid;gap:10px;margin-top:16px}
 .vb{font-size:20px;font-weight:800;padding:16px;border-radius:12px;border:2px solid;cursor:pointer;background:#fff;font-family:inherit}
 .vb.for{border-color:#1f9d63;color:#157a4b}.vb.against{border-color:#d64545;color:#b42318}.vb.abstain{border-color:#c28a00;color:#8a6100}
@@ -31,6 +33,7 @@ input:focus{outline:2px solid rgba(22,92,125,.35);border-color:var(--teal)}
 <label for="prox">Voting on behalf of another member? (optional)</label>
 <input id="prox" autocomplete="off" autocapitalize="words" placeholder="Leave blank to vote for yourself"><div class="who" id="pwho"></div>
 <div class="hint">Type the other member's voting ID only if you are their alternate or proxy. Anything you type is accepted; entries that do not match the roster are flagged for the organizer to review.</div>
+<div class="final">Your first vote is final. It cannot be changed once submitted.</div>
 <div class="btns"><button class="vb for" data-v="for" disabled>FOR</button><button class="vb against" data-v="against" disabled>AGAINST</button><button class="vb abstain" data-v="abstain" id="abBtn" style="display:none" disabled>ABSTAIN</button></div>
 <div class="err" id="err"></div></div>
 <div class="card done" id="done"><b id="doneT">Vote recorded</b><div id="doneS" class="hint"></div></div>
@@ -53,6 +56,8 @@ const cid=String(new URLSearchParams(location.search).get('c')||'').trim().toLow
 let meta=null,roster=[],busy=false;
 const full=m=>m.first+' '+m.last;
 const find=v=>{const k=key(v);return k?roster.find(m=>m.key===k):null;};
+const votedKey=()=>cid+'|'+(meta&&meta.motionId||'')+'|'+(key($('prox').value)||key($('vid').value));
+const votedSet=()=>{try{return new Set(JSON.parse(localStorage.getItem('mv_voted')||'[]'));}catch(e){return new Set();}};
 function line(el,v,own){const k=key(v);if(!k){el.className='who';el.textContent='';return;}const m=find(v);if(m){el.className='who ok';el.textContent=(own?'Voting as: ':'On behalf of: ')+full(m);}else{el.className='who warn';el.textContent='Not found on the roster. It will still be recorded as typed and flagged for the organizer.';}}
 function refresh(){
   const open=!!(meta&&meta.open&&meta.motionId);
@@ -63,27 +68,34 @@ function refresh(){
   $('mdesc').textContent=meta&&meta.description?meta.description:'';
   $('abBtn').style.display=meta&&meta.abstainOn?'':'none';
   line($('who'),$('vid').value,true);line($('pwho'),$('prox').value,false);
-  document.querySelectorAll('.vb').forEach(b=>b.disabled=!(open&&key($('vid').value)&&!busy));
+  const already=open&&key($('vid').value)&&votedSet().has(votedKey());
+  if(already){$('who').className='who warn';$('who').textContent='A vote has already been recorded here. It cannot be changed.';}
+  document.querySelectorAll('.vb').forEach(b=>b.disabled=!(open&&key($('vid').value)&&!busy&&!already));
 }
 if(cid){
 onSnapshot(doc(db,'committees',cid,'meta','current'),s=>{meta=s.exists()?s.data():{};refresh();},e=>{$('pill').className='pill closed';$('pill').textContent='CANNOT CONNECT';});
 onSnapshot(doc(db,'committees',cid,'roster','list'),s=>{roster=s.exists()?(s.data().members||[]):[];refresh();});
 }
 $('vid').value=localStorage.getItem('mv_id')||'';
-['vid','prox'].forEach(i=>$(i).addEventListener('input',()=>{$('done').classList.remove('show');refresh();}));
+['vid','prox'].forEach(i=>$(i).addEventListener('input',()=>{$('done').classList.remove('show');$('err').classList.remove('show');refresh();}));
 document.querySelectorAll('.vb').forEach(b=>b.addEventListener('click',async()=>{
   const voter=key($('vid').value);if(!voter||!meta||!meta.open)return;
   const v=b.dataset.v,target=key($('prox').value)||voter,tm=find(target),vm=find(voter);
+  const who=tm?full(tm):($('prox').value.trim()||$('vid').value.trim());
+  if(!window.confirm('Submit '+v.toUpperCase()+' for '+who+'?\n\nYour first vote is final and cannot be changed.'))return;
   busy=true;refresh();$('err').classList.remove('show');
   try{
     await setDoc(doc(db,'committees',cid,'votes',meta.motionId+'_'+target),{motionId:meta.motionId,target:target,voter:voter,vote:v,ts:serverTimestamp()});
     localStorage.setItem('mv_id',$('vid').value.trim());
+    const set=votedSet();set.add(votedKey());localStorage.setItem('mv_voted',JSON.stringify(Array.from(set).slice(-200)));
     $('doneT').textContent='Vote recorded: '+v.toUpperCase();
-    const who=tm?full(tm):$('prox').value.trim()||$('vid').value.trim();
-    $('doneS').textContent=(target===voter?'For ':'On behalf of ')+who+(tm&&vm?'':' (not matched to the roster, so the organizer will review it)')+'. You can change your vote until voting closes.';
+    $('doneS').textContent=(target===voter?'For ':'On behalf of ')+who+(tm&&vm?'':' (not matched to the roster, so the organizer will review it)')+'. Your vote is final and cannot be changed.';
     $('done').classList.add('show');$('done').scrollIntoView({behavior:'smooth'});
   }catch(e){
-    const er=$('err');er.textContent=(e&&e.code==='permission-denied')?'The vote was not accepted. Voting may have just closed.':'Could not send the vote. Check your connection and try again.';er.classList.add('show');
+    const er=$('err');
+    if(e&&e.code==='permission-denied'){const set=votedSet();set.add(votedKey());localStorage.setItem('mv_voted',JSON.stringify(Array.from(set).slice(-200)));er.textContent='Your vote was not changed. A vote for '+who+' was already recorded, or voting has just closed. Votes cannot be changed.';}
+    else er.textContent='Could not send the vote. Check your connection and try again.';
+    er.classList.add('show');
   }
   busy=false;refresh();
 }));
