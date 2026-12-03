@@ -33,7 +33,7 @@ input:focus{outline:2px solid rgba(22,92,125,.35);border-color:var(--teal)}
 <input id="vid" autocomplete="off" autocapitalize="words" placeholder="e.g. Smith"><div class="who" id="who"></div>
 <label for="prox">Voting on behalf of another member? (optional)</label>
 <input id="prox" autocomplete="off" autocapitalize="words" placeholder="Leave blank to vote for yourself"><div class="who" id="pwho"></div>
-<div class="hint">Type the other member's voting ID only if you are their alternate or proxy. Anything you type is accepted; entries that do not match the roster are flagged for the organizer to review.</div>
+<div class="hint">Type the other member's voting ID (or full name) only if you are their alternate or proxy.</div>
 <div class="final">Your first vote is final. It cannot be changed once submitted.</div>
 <div class="btns"><button class="vb for" data-v="for" disabled>FOR</button><button class="vb against" data-v="against" disabled>AGAINST</button><button class="vb abstain" data-v="abstain" id="abBtn" style="display:none" disabled>ABSTAIN</button></div>
 <div class="err" id="err"></div></div>
@@ -56,10 +56,17 @@ const key=s=>String(s||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').repla
 const cid=String(new URLSearchParams(location.search).get('c')||'').trim().toLowerCase();
 let meta=null,roster=[],busy=false;
 const full=m=>m.first+' '+m.last;
-const find=v=>{const k=key(v);return k?roster.find(m=>m.key===k):null;};
-const votedKey=()=>cid+'|'+(meta&&meta.motionId||'')+'|'+(key($('prox').value)||key($('vid').value));
+function find(v){
+  const k=key(v);if(!k)return null;
+  let hit=roster.find(m=>m.key===k);if(hit)return hit;
+  hit=roster.find(m=>key(m.first+' '+m.last)===k||key(m.last+' '+m.first)===k);if(hit)return hit;
+  const only=(fn)=>{const l=roster.filter(fn);return l.length===1?l[0]:null;};
+  return only(m=>key(m.last)===k)||only(m=>key(m.first)===k)||null;
+}
+const idOf=v=>{const m=find(v);return m?m.key:key(v);};
+const votedKey=()=>cid+'|'+(meta&&meta.motionId||'')+'|'+(idOf($('prox').value)||idOf($('vid').value));
 const votedSet=()=>{try{return new Set(JSON.parse(localStorage.getItem('mv_voted')||'[]'));}catch(e){return new Set();}};
-function line(el,v,own){const k=key(v);if(!k){el.className='who';el.textContent='';return;}const m=find(v);if(m){el.className='who ok';el.textContent=(own?'Voting as: ':'On behalf of: ')+full(m);}else{el.className='who warn';el.textContent='Not found on the roster. It will still be recorded as typed and flagged for the organizer.';}}
+function line(el,v,own){const m=find(v);if(m){el.className='who ok';el.textContent=(own?'Voting as: ':'On behalf of: ')+full(m);}else{el.className='who';el.textContent='';}}
 function refresh(){
   const open=!!(meta&&meta.open&&meta.motionId);
   const p=$('pill');
@@ -80,8 +87,8 @@ onSnapshot(doc(db,'committees',cid,'roster','list'),s=>{roster=s.exists()?(s.dat
 $('vid').value=localStorage.getItem('mv_id')||'';
 ['vid','prox'].forEach(i=>$(i).addEventListener('input',()=>{$('done').classList.remove('show');$('err').classList.remove('show');refresh();}));
 document.querySelectorAll('.vb').forEach(b=>b.addEventListener('click',async()=>{
-  const voter=key($('vid').value);if(!voter||!meta||!meta.open)return;
-  const v=b.dataset.v,target=key($('prox').value)||voter,tm=find(target),vm=find(voter);
+  const voter=idOf($('vid').value);if(!key($('vid').value)||!meta||!meta.open)return;
+  const v=b.dataset.v,target=idOf($('prox').value)||voter,tm=roster.find(m=>m.key===target);
   const who=tm?full(tm):($('prox').value.trim()||$('vid').value.trim());
   if(!window.confirm('Submit '+v.toUpperCase()+' for '+who+'?\n\nYour first vote is final and cannot be changed.'))return;
   busy=true;refresh();$('err').classList.remove('show');
@@ -90,7 +97,7 @@ document.querySelectorAll('.vb').forEach(b=>b.addEventListener('click',async()=>
     localStorage.setItem('mv_id',$('vid').value.trim());
     const set=votedSet();set.add(votedKey());localStorage.setItem('mv_voted',JSON.stringify(Array.from(set).slice(-200)));
     $('doneT').textContent='Vote recorded: '+v.toUpperCase();
-    $('doneS').textContent=(target===voter?'For ':'On behalf of ')+who+(tm&&vm?'':' (not matched to the roster, so the organizer will review it)')+'. Your vote is final and cannot be changed.';
+    $('doneS').textContent=(target===voter?'For ':'On behalf of ')+who+'. Your vote is final and cannot be changed.';
     $('done').classList.add('show');$('done').scrollIntoView({behavior:'smooth'});
   }catch(e){
     const er=$('err');
