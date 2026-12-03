@@ -29,12 +29,11 @@ input:focus{outline:2px solid rgba(22,92,125,.35);border-color:var(--teal)}
 <div class="eyebrow">CSA Standards · Technical Committee</div><h1>Motion Vote</h1>
 <div class="card"><span class="pill wait" id="pill">CONNECTING…</span><p class="mtitle" id="mtitle"></p><div class="mdesc" id="mdesc"></div></div>
 <div class="card" id="form">
-<label for="vid">Your voting ID (your last name, as shown on the screen)</label>
+<label for="vid">Member's voting ID (last name, as shown on the screen)</label>
 <input id="vid" autocomplete="off" autocapitalize="words" placeholder="e.g. Smith"><div class="who" id="who"></div>
-<label for="prox">Voting on behalf of another member? (optional)</label>
-<input id="prox" autocomplete="off" autocapitalize="words" placeholder="Leave blank to vote for yourself"><div class="who" id="pwho"></div>
-<div class="hint">Type the other member's voting ID (or full name) only if you are their alternate or proxy.</div>
-<div class="final">Your first vote is final. It cannot be changed once submitted.</div>
+<label for="prox">Voting by proxy or alternate? Type their name (optional)</label>
+<input id="prox" autocomplete="off" autocapitalize="words" placeholder="Leave blank if the member is voting themselves"><div class="who" id="pwho"></div>
+<div class="final">The first vote for a member is final. It cannot be changed once submitted.</div>
 <div class="btns"><button class="vb for" data-v="for" disabled>FOR</button><button class="vb against" data-v="against" disabled>AGAINST</button><button class="vb abstain" data-v="abstain" id="abBtn" style="display:none" disabled>ABSTAIN</button></div>
 <div class="err" id="err"></div></div>
 <div class="card done" id="done"><b id="doneT">Vote recorded</b><div id="doneS" class="hint"></div></div>
@@ -64,9 +63,9 @@ function find(v){
   return only(m=>key(m.last)===k)||only(m=>key(m.first)===k)||null;
 }
 const idOf=v=>{const m=find(v);return m?m.key:key(v);};
-const votedKey=()=>cid+'|'+(meta&&meta.motionId||'')+'|'+(idOf($('prox').value)||idOf($('vid').value));
+const votedKey=()=>cid+'|'+(meta&&meta.motionId||'')+'|'+idOf($('vid').value);
 const votedSet=()=>{try{return new Set(JSON.parse(localStorage.getItem('mv_voted')||'[]'));}catch(e){return new Set();}};
-function line(el,v,own){const m=find(v);if(m){el.className='who ok';el.textContent=(own?'Voting as: ':'On behalf of: ')+full(m);}else{el.className='who';el.textContent='';}}
+function line(el,v,prefix){const m=find(v);if(m){el.className='who ok';el.textContent=prefix+full(m);}else{el.className='who';el.textContent='';}}
 function refresh(){
   const open=!!(meta&&meta.open&&meta.motionId);
   const p=$('pill');
@@ -75,9 +74,9 @@ function refresh(){
   $('mtitle').textContent=meta&&meta.title?String(meta.title).trim():'';
   $('mdesc').textContent=meta&&meta.description?String(meta.description).trim():'';
   $('abBtn').style.display=meta&&meta.abstainOn?'':'none';
-  line($('who'),$('vid').value,true);line($('pwho'),$('prox').value,false);
+  line($('who'),$('vid').value,'Voting for: ');line($('pwho'),$('prox').value,'Proxy: ');
   const already=open&&key($('vid').value)&&votedSet().has(votedKey());
-  if(already){$('who').className='who warn';$('who').textContent='A vote has already been recorded here. It cannot be changed.';}
+  if(already){$('who').className='who warn';$('who').textContent='A vote has already been recorded for this member. It cannot be changed.';}
   document.querySelectorAll('.vb').forEach(b=>b.disabled=!(open&&key($('vid').value)&&!busy&&!already));
 }
 if(cid){
@@ -87,17 +86,20 @@ onSnapshot(doc(db,'committees',cid,'roster','list'),s=>{roster=s.exists()?(s.dat
 $('vid').value=localStorage.getItem('mv_id')||'';
 ['vid','prox'].forEach(i=>$(i).addEventListener('input',()=>{$('done').classList.remove('show');$('err').classList.remove('show');refresh();}));
 document.querySelectorAll('.vb').forEach(b=>b.addEventListener('click',async()=>{
-  const voter=idOf($('vid').value);if(!key($('vid').value)||!meta||!meta.open)return;
-  const v=b.dataset.v,target=idOf($('prox').value)||voter,tm=roster.find(m=>m.key===target);
-  const who=tm?full(tm):($('prox').value.trim()||$('vid').value.trim());
-  if(!window.confirm('Submit '+v.toUpperCase()+' for '+who+'?\n\nYour first vote is final and cannot be changed.'))return;
+  if(!key($('vid').value)||!meta||!meta.open)return;
+  const v=b.dataset.v,target=idOf($('vid').value),tm=roster.find(m=>m.key===target);
+  const proxTxt=$('prox').value.trim(),pm=find(proxTxt),proxName=proxTxt?(pm?full(pm):proxTxt).slice(0,60):'';
+  const voter=proxTxt?idOf(proxTxt):target;
+  const who=tm?full(tm):$('vid').value.trim();
+  if(!window.confirm('Submit '+v.toUpperCase()+' for '+who+(proxName?' (by proxy: '+proxName+')':'')+'?\n\nThe first vote for a member is final and cannot be changed.'))return;
   busy=true;refresh();$('err').classList.remove('show');
+  const data={motionId:meta.motionId,target:target,voter:voter,vote:v,ts:serverTimestamp()};if(proxName)data.proxyName=proxName;
   try{
-    await setDoc(doc(db,'committees',cid,'votes',meta.motionId+'_'+target),{motionId:meta.motionId,target:target,voter:voter,vote:v,ts:serverTimestamp()});
-    localStorage.setItem('mv_id',$('vid').value.trim());
+    await setDoc(doc(db,'committees',cid,'votes',meta.motionId+'_'+target),data);
+    if(!proxTxt)localStorage.setItem('mv_id',$('vid').value.trim());
     const set=votedSet();set.add(votedKey());localStorage.setItem('mv_voted',JSON.stringify(Array.from(set).slice(-200)));
     $('doneT').textContent='Vote recorded: '+v.toUpperCase();
-    $('doneS').textContent=(target===voter?'For ':'On behalf of ')+who+'. Your vote is final and cannot be changed.';
+    $('doneS').textContent='For '+who+(proxName?', by proxy: '+proxName:'')+'. This vote is final and cannot be changed.';
     $('done').classList.add('show');$('done').scrollIntoView({behavior:'smooth'});
   }catch(e){
     const er=$('err');
