@@ -9,7 +9,8 @@
 .eyebrow{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--teal);text-transform:uppercase}
 h1{margin:4px 0 14px;font-size:24px;color:var(--teal)}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
-.mtitle{font-size:20px;font-weight:800;margin:0 0 4px}.mdesc{color:var(--muted);font-size:15px;white-space:pre-wrap}
+.mtitle{font-size:15px;font-weight:800;margin:0 0 6px}.mtitle:empty{display:none}
+.mdesc{color:var(--ink);font-size:20px;line-height:1.3;white-space:pre-wrap}.mdesc:empty{display:none}
 .pill{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;padding:3px 10px;border-radius:999px;margin-bottom:10px}
 .pill.open{background:#e9f8f0;color:#157a4b;border:1px solid #1f9d63}.pill.closed{background:#fdf0ef;color:#b42318;border:1px solid #d64545}.pill.wait{background:#eef0f3;color:#475467;border:1px solid #d7dce3}
 label{display:block;font-weight:700;font-size:14px;margin:12px 0 5px}
@@ -26,7 +27,7 @@ input:focus{outline:2px solid rgba(22,92,125,.35);border-color:var(--teal)}
 .err{display:none;color:#b42318;font-weight:700;margin-top:12px}.err.show{display:block}
 </style></head><body><div class="wrap">
 <div class="eyebrow">CSA Standards · Technical Committee</div><h1>Motion Vote</h1>
-<div class="card"><span class="pill wait" id="pill">CONNECTING…</span><p class="mtitle" id="mtitle">Waiting for the motion…</p><div class="mdesc" id="mdesc"></div></div>
+<div class="card"><span class="pill wait" id="pill">CONNECTING…</span><p class="mtitle" id="mtitle"></p><div class="mdesc" id="mdesc"></div></div>
 <div class="card" id="form">
 <label for="vid">Your voting ID (your last name, as shown on the screen)</label>
 <input id="vid" autocomplete="off" autocapitalize="words" placeholder="e.g. Smith"><div class="who" id="who"></div>
@@ -64,8 +65,8 @@ function refresh(){
   const p=$('pill');
   if(!cid){p.className='pill closed';p.textContent='MISSING CODE';$('mtitle').textContent='This voting link is incomplete';$('mdesc').textContent='Please use the full link or QR code from the meeting organizer.';document.querySelectorAll('.vb').forEach(b=>b.disabled=true);return;}
   p.className='pill '+(!meta?'wait':open?'open':'closed');p.textContent=!meta?'WAITING':open?'VOTING OPEN':'VOTING CLOSED';
-  $('mtitle').textContent=meta&&meta.title?meta.title:(meta?'No motion is open':'Waiting for the motion…');
-  $('mdesc').textContent=meta&&meta.description?meta.description:'';
+  $('mtitle').textContent=meta&&meta.title?String(meta.title).trim():'';
+  $('mdesc').textContent=meta&&meta.description?String(meta.description).trim():'';
   $('abBtn').style.display=meta&&meta.abstainOn?'':'none';
   line($('who'),$('vid').value,true);line($('pwho'),$('prox').value,false);
   const already=open&&key($('vid').value)&&votedSet().has(votedKey());
