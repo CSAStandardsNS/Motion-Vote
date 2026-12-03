@@ -99,7 +99,6 @@ h1,h2{margin:0;font-weight:650}h2{font-size:16px}
 
 .layout.one{grid-template-columns:1fr!important;gap:14px}
 .action-row .btn{flex:1}.stats{grid-template-columns:repeat(6,1fr)}
-.qrline{display:flex;align-items:center;gap:14px;margin-top:10px}.qrinline{width:132px;height:132px;border:1px solid var(--line);border-radius:10px;background:#fff;image-rendering:pixelated;cursor:pointer}.qrinline.hidden{display:none}
 .btn.link-go{border-color:#165c7d;color:#165c7d;background:#eaf3f7}.btn.link-go:hover{background:#d9eaf1}
 .resultrow{display:grid;grid-template-columns:150px 1fr;grid-auto-flow:column;grid-auto-columns:150px;gap:10px;margin:0 0 11px;align-items:stretch}
 .resultrow .result{margin:0;display:flex;flex-direction:column;justify-content:center}
@@ -176,7 +175,6 @@ h1,h2{margin:0;font-weight:650}h2{font-size:16px}
       <button class="btn save-btn" onclick="saveSnapshot()">Save Snapshot</button>
       <button class="btn danger" onclick="newMotion()">Start New Motion</button>
     </div>
-    <div class="qrline"><img id="qrInline" class="qrinline hidden" alt="QR code for the voting page" title="Click to enlarge" onclick="showQrBig()"><div class="muted" id="qrStatus"></div></div>
     <div class="muted" id="motionHint" style="margin-top:8px">Set the motion details, then open voting. A member's first vote is final.</div>
   </section>
   <div id="unmatchedBox" class="unmatched hidden"></div>
@@ -196,11 +194,12 @@ Karen   Smith"></textarea><div class="paste-actions"><button class="btn primary 
   <div class="opened-row"><label>Your voting code</label><span class="muted" id="cidNow">Not set</span><span class="muted">Made from your email address.</span></div>
   <div class="opened-row"><label for="openedAt">Voting opened</label><input type="datetime-local" id="openedAt" onchange="setOpenedAt(this.value)"><span class="muted" id="openedNote"></span></div>
   <div class="link-row"><label for="formLink">Voting page link</label><div class="link-in"><input type="url" id="formLink" placeholder="Leave blank to use this site's vote.html" oninput="setFormLink(this.value)" autocomplete="off" spellcheck="false"><button class="btn small" onclick="copyFormLink()">Copy</button><button class="btn small link-go" onclick="openFormLink()">Open ↗</button></div><span class="muted">Normally leave this blank. The link is built from this site's address and your voting code. If you opened this page from a file, paste the address of vote.html here.</span></div>
-  <div class="qr-row"><label>QR code</label><div class="qr-drop" id="qrDrop"><img id="qrPrev" class="qr-prev hidden" alt="QR code"><span>Made automatically from the voting link. To use your own image instead, drag it here or</span><button class="btn small" onclick="$('qrFile').click()">Open file</button><button class="btn small danger hidden" id="qrClear" onclick="clearQR()">Use automatic</button></div><input type="file" id="qrFile" accept="image/*" class="hidden"></div>
+  <div class="qr-row"><label>QR code</label><div class="qr-drop" id="qrDrop"><img id="qrPrev" class="qr-prev hidden" alt="Your QR image"><span>Made automatically when you click Show QR Code. To use your own image instead, drag it here or</span><button class="btn small" onclick="$('qrFile').click()">Open file</button><button class="btn small danger hidden" id="qrClear" onclick="clearQR()">Use automatic</button></div><input type="file" id="qrFile" accept="image/*" class="hidden"></div>
   <div class="abstain-row"><label><input type="checkbox" id="dispBtnToggle" onchange="setDispBtn(this.checked)"> Show the Open Display button</label><span class="muted">Turn off to hide it from the header.</span></div>
   <div class="opened-row"><label for="saveMode">Save snapshots</label><select id="saveMode" class="sort-sel" onchange="setSaveMode(this.value)"><option value="download">As a browser download</option><option value="folder">To a chosen folder</option></select><span class="muted">File name: date - title - time - result</span></div>
   <div class="opened-row" id="folderRow"><label>Snapshot folder</label><span class="muted" id="folderName">Not set — first save asks</span><button class="btn small" onclick="chooseSnapshotFolder()">Change folder</button></div>
   <div class="abstain-row"><label><input type="checkbox" id="abstainToggle" onchange="setAbstain(this.checked)"> Allow abstentions</label><span class="muted">Not counted as votes cast.</span></div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 4</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Use your @csastandards.org email. New here? Choose a password and click Create account.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><label for="authPass">Password (at least 6 characters)</label><input id="authPass" type="password" autocomplete="current-password"><div class="msg" id="authMsg"></div><div class="row"><button class="btn" id="authNew" onclick="doSignUp()">Create account</button><button class="btn primary" id="authGo" onclick="doSignIn()">Sign in</button></div><span class="lnk" onclick="doReset()">Forgot password?</span> <span class="lnk" onclick="closeSignIn()" style="margin-left:14px">Not now</span></div></div>
 <div id="qrBig" class="qrbig hidden" onclick="hideQrBig()"><img id="qrBigImg" alt="QR code"><div class="muted">Scan to open the voting page. Click anywhere or press Esc to close.</div></div>
@@ -283,8 +282,8 @@ function currentMotion(){return {title:$('title').value,description:$('descripti
 function setAbstain(on){abstainOn=on;if(!on){Object.keys(manualVotes).forEach(k=>{if(manualVotes[k]==='abstain')delete manualVotes[k];});}save();render();}
 function toLocalInput(iso){const d=new Date(iso);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 function setOpenedAt(v){if(!v)return;motion.start=new Date(v).toISOString();save();render();}
-let fbUser=null,fbVotes=[],fbUnsub=null,fbSubId=null,fbRosterSig='',fbMetaSig='',fbT=null,cid=localStorage.getItem('mv_cid')||'',fbCommitteeOk=false;
-const BUILD='build 3';
+let fbUser=null,fbVotes=[],fbUnsub=null,fbSubId=null,fbRosterSig='',fbMetaSig='',fbT=null,cid='',fbCommitteeOk=false,codeFail='';
+try{localStorage.removeItem('mv_cid');}catch(e){}
 const fkey=s=>String(s||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function newMotionId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 function fbErr(e){showToast('Sync problem: '+((e&&(e.code||e.message))||'unknown'));}
@@ -296,7 +295,7 @@ function fbSync(){if(!fbUser||!fbCommitteeOk||!window.FBAPI)return;clearTimeout(
   if((motion.id||'')!==fbSubId){fbSubId=motion.id||'';if(fbUnsub){fbUnsub();fbUnsub=null;}fbVotes=[];if(fbSubId){fbUnsub=FBAPI.subscribeVotes(cid,fbSubId,list=>{fbVotes=list;render();},fbErr);}render();}
 }catch(e){fbErr(e);}},350);}
 function setChip(txt,cls){$('fileChip').textContent=txt;$('fileChip').className='chip '+cls;}
-function chipNow(){if(!fbUser)return setChip('Not signed in','bad');setChip(fbCommitteeOk?'Online: '+fbUser.email+' · '+cid:'Signed in — setting up your voting code…',fbCommitteeOk?'ok':'bad');$('cidNow').textContent=fbCommitteeOk?cid:'Not set';linkBtns();}
+function chipNow(){if(!fbUser)return setChip('Not signed in','bad');if(codeFail)return setChip('Signed in — voting code problem: '+codeFail,'bad');setChip(fbCommitteeOk?'Online: '+fbUser.email+' · '+cid:'Signed in — setting up your voting code…',fbCommitteeOk?'ok':'bad');$('cidNow').textContent=fbCommitteeOk?cid:'Not set';linkBtns();}
 function authMsg(txt,ok){const m=$('authMsg');m.textContent=txt;m.className='msg'+(ok?' ok':'');}
 function openSignIn(){if(!window.FBAPI){showToast('Still connecting to Firebase — try again in a moment');return;}$('authEmail').value=localStorage.getItem('mv_email')||'';$('authPass').value='';authMsg('');$('authBack').classList.remove('hidden');($('authEmail').value?$('authPass'):$('authEmail')).focus();}
 function closeSignIn(){$('authBack').classList.add('hidden');}
@@ -305,29 +304,29 @@ async function authAct(fn){const e=$('authEmail').value.trim(),p=$('authPass').v
 function doSignIn(){authAct('in');}function doSignUp(){authAct('up');}function doReset(){if(!$('authEmail').value.trim()){authMsg('Type your email first, then click Forgot password.');return;}authAct('reset');}
 function authBtnClick(){if(fbUser){FBAPI.signOut();}else openSignIn();}
 function codeFromEmail(em){let c=String(em||'').split('@')[0].toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,30).replace(/-+$/,'');if(c.length<2)c=(c+'-user').slice(0,30);return c;}
-async function setupCode(){const prev=cid;let code=codeFromEmail(fbUser.email);try{try{await FBAPI.claim(code);}catch(x){if(x&&x.code==='mv/taken'){code=code.slice(0,24).replace(/-+$/,'')+'-'+String(fbUser.uid||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5);await FBAPI.claim(code);}else throw x;}
-  if(prev!==code){fbVotes=[];if(fbUnsub){fbUnsub();fbUnsub=null;}fbSubId=null;motion.id='';motion.open=false;}
-  cid=code;localStorage.setItem('mv_cid',cid);fbCommitteeOk=true;fbRosterSig='';fbMetaSig='';fbSubId=null;chipNow();fbSync();render();}
-  catch(x){fbCommitteeOk=false;chipNow();render();showToast('Could not set up your voting code ('+((x&&x.code)||'error')+')');}}
-window.onFbAuth=function(u){fbUser=u||null;fbCommitteeOk=false;if(u){closeSignIn();chipNow();$('authBtn').textContent='Sign out';showToast('Signed in');setupCode();}else{if(fbUnsub){fbUnsub();fbUnsub=null;}fbVotes=[];fbSubId=null;chipNow();$('authBtn').textContent='Sign in';render();openSignIn();}};
-function initFb(){setTimeout(()=>{if(!window.FBAPI){setChip('Cannot reach Firebase','bad');}},6000);$('authPass').addEventListener('keydown',e=>{if(e.key==='Enter')doSignIn();});$('cidNow').textContent=cid||'Not set';}
+async function setupCode(){codeFail='';cid='';let code=codeFromEmail(fbUser.email);try{try{await FBAPI.claim(code);}catch(x){if(x&&x.code==='mv/taken'){code=code.slice(0,24).replace(/-+$/,'')+'-'+String(fbUser.uid||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5);await FBAPI.claim(code);}else throw x;}
+  fbVotes=[];if(fbUnsub){fbUnsub();fbUnsub=null;}fbSubId=null;if(motion.id&&motion.cid!==code){motion.id='';motion.open=false;}motion.cid=code;
+  cid=code;fbCommitteeOk=true;fbRosterSig='';fbMetaSig='';chipNow();fbSync();render();}
+  catch(x){fbCommitteeOk=false;cid='';codeFail=(x&&x.code)||'error';chipNow();render();showToast('Could not set up your voting code ('+codeFail+'). Check that the latest rules are published in Firebase.');}}
+window.onFbAuth=function(u){fbUser=u||null;fbCommitteeOk=false;cid='';codeFail='';if(u){closeSignIn();chipNow();$('authBtn').textContent='Sign out';showToast('Signed in');setupCode();}else{if(fbUnsub){fbUnsub();fbUnsub=null;}fbVotes=[];fbSubId=null;chipNow();$('authBtn').textContent='Sign in';render();openSignIn();}};
+function initFb(){setTimeout(()=>{if(!window.FBAPI){setChip('Cannot reach Firebase','bad');}},6000);$('authPass').addEventListener('keydown',e=>{if(e.key==='Enter')doSignIn();});$('cidNow').textContent='Not set';}
 function effectiveLink(){let u=String(formLink||'').trim();if(!u){if(!/^https?:/.test(location.protocol))return '';u=new URL('vote.html',location.href).href;}if(!cid)return u;try{const x=new URL(/^[a-z][a-z0-9+.-]*:/i.test(u)?u:'https://'+u);x.searchParams.set('c',cid);return x.href;}catch(e){return u;}}
-function qrStatusNow(cq){let msg;if(!fbUser)msg='QR code: sign in first.';else if(!cid||!fbCommitteeOk)msg='QR code: setting up your voting code…';else{const L=effectiveLink();if(!L)msg='QR code: this page was opened from a file. Open it from your website address, or paste the voting page link into Settings.';else if(!cq)msg='QR code could not be made ('+(qrErr||'unknown reason')+'). Link used: '+L;else msg='Scan to vote: '+L;}return msg+'   ['+BUILD+']';}
+function qrWhy(){if(!fbUser)return 'Sign in first.';if(!cid||!fbCommitteeOk)return codeFail?'Your voting code could not be set up ('+codeFail+').':'Your voting code is still being set up.';if(!effectiveLink())return 'This page was opened from a file. Open it from your website address, or paste the voting page link into Settings.';return 'The QR code could not be made ('+(qrErr||'unknown reason')+').';}
 function exportVotes(){const byKey={};roster.forEach(m=>{byKey[fkey(m.id)]=m;});const nm=k=>byKey[k]?byKey[k].first+' '+byKey[k].last:k;const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const rows=[['Time','Voter','Vote recorded for','Vote']].concat(fbVotes.slice().sort((a,b)=>a.ms-b.ms).map(v=>[new Date(v.ms).toLocaleString(),nm(v.voter),nm(v.target),v.vote]));if(rows.length<2){showToast('No votes to export yet');return;}const blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(snapFileName().replace(/\.png$/,'')||'votes')+' - votes.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);showToast('Votes exported');}
 function sortMembers(list){if(sortMode==='pasted')return list;const k=sortMode==='first'?(m=>[m.first,m.last]):(m=>[m.last,m.first]);const c=(a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:'base'});return list.slice().sort((a,b)=>{const x=k(a),y=k(b);return c(x[0],y[0])||c(x[1],y[1]);});}
 function setSort(v){sortMode=v;save();render();}
 function setDispBtn(v){dispBtnOn=v;save();render();}
 function setSaveMode(v){saveMode=v==='folder'?'folder':'download';save();render();}
-function linkBtns(){['copyLinkBtn','openLinkBtn'].forEach(i=>$(i).classList.toggle('hidden',!effectiveLink()));}
+function linkBtns(){const ok=!!(effectiveLink()&&cid);['copyLinkBtn','openLinkBtn'].forEach(i=>$(i).classList.toggle('hidden',!ok));}
 function setFormLink(v){formLink=String(v||'').trim();save();render();}
-function needLink(){if(effectiveLink())return false;showToast('Add the voting page link in Settings first');openSettings();$('formLink').focus();return true;}
+function needLink(){if(effectiveLink()&&cid)return false;showToast(cid?'Add the voting page link in Settings first':qrWhy());if(cid){openSettings();$('formLink').focus();}return true;}
 async function copyFormLink(){if(needLink())return;const L=effectiveLink();let ok=false;try{await navigator.clipboard.writeText(L);ok=true;}catch(e){}if(!ok){try{const ta=document.createElement('textarea');ta.value=L;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e){}}showToast(ok?'Voting link copied':'Could not copy — select the link in Settings and press Ctrl+C');}
 function openFormLink(){if(needLink())return;const u=effectiveLink();if(!/^https?:\/\//i.test(u)){showToast('The link must start with http:// or https://');return;}const w=window.open(u,'_blank','noopener');if(!w)showToast('The browser blocked the new tab — allow pop-ups for this page');}
 function snapFileName(){const s=compute(),d=new Date(),p=n=>String(n).padStart(2,'0'),clean=v=>String(v||'').replace(/[\\\/:*?"<>|]+/g,'').replace(/\s+/g,' ').trim();let title=clean($('title').value||s.motion.title||'Motion Vote');if(title.length>60){title=title.slice(0,60);const k=title.lastIndexOf(' ');if(k>30)title=title.slice(0,k);}title=title.trim()||'Motion Vote';const res=clean(s.result.label)||'Result';return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' - '+title+' - '+p(d.getHours())+p(d.getMinutes())+' - '+res+'.png';}
 function openSettings(){$('sp').classList.add('open');$('spBack').classList.add('open');}
 function closeSettings(){$('sp').classList.remove('open');$('spBack').classList.remove('open');}
 function toggleSettings(){$('sp').classList.contains('open')?closeSettings():openSettings();}
-function showQrBig(){const q=currentQR();if(!q){showToast(qrStatusNow(''));return;}$('qrBigImg').src=q;$('qrBig').classList.remove('hidden');}
+function showQrBig(){const q=currentQR();if(!q){showToast(qrWhy());return;}$('qrBigImg').src=q;$('qrBig').classList.remove('hidden');}
 function hideQrBig(){$('qrBig').classList.add('hidden');}
 function fitTiles(){const el=$('members');let w=0;el.querySelectorAll('.mt-name,.mt-first,.mt-id,.mt-proxy').forEach(e=>{const r=document.createRange();r.selectNodeContents(e);w=Math.max(w,r.getBoundingClientRect().width);});el.style.setProperty('--mw',Math.min(Math.max(128,Math.ceil(w)+22),320)+'px');}
 function setQR(file){if(!file||!file.type||!file.type.startsWith('image/'))return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,700/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);qrData=c.toDataURL('image/png');save();render();showToast('Your QR image will be used');};img.src=r.result;};r.readAsDataURL(file);}
@@ -409,7 +408,7 @@ function sub(st,stt){return {none:'Open voting to start a motion.',noquorum:'Att
 function vlabel(v){return {for:'FOR',against:'AGAINST',pending:'NOT VOTED',absent:'ABSENT',proxy:'PROXY',abstain:'ABSTAIN'}[v]||v;}
 function setManual(id,kind){id=decodeURIComponent(id);const key=norm(id);if(manualVotes[key]===kind)delete manualVotes[key];else manualVotes[key]=kind;save();render();}
 function render(){const s=compute(),st=s.stats,m=s.motion,res=s.result;
-  $('abstainToggle').checked=abstainOn;$('dispBtnToggle').checked=dispBtnOn;$('saveMode').value=saveMode;$('folderRow').classList.toggle('hidden',saveMode!=='folder');if(document.activeElement!==$('formLink'))$('formLink').value=formLink;linkBtns();$('openDisplayBtn').classList.toggle('hidden',!dispBtnOn);$('sortMode').value=sortMode;{let cq='';try{cq=currentQR();}catch(e){qrErr=String(e&&e.message||e);}$('qrShowBtn').classList.toggle('hidden',!cq);const p=$('qrPrev'),il=$('qrInline');if(cq){p.src=cq;p.classList.remove('hidden');il.src=cq;il.classList.remove('hidden');}else{p.removeAttribute('src');p.classList.add('hidden');il.removeAttribute('src');il.classList.add('hidden');}$('qrClear').classList.toggle('hidden',!qrData);$('qrStatus').textContent=qrStatusNow(cq);}$('abstainRow').classList.toggle('hidden',!abstainOn);
+  $('abstainToggle').checked=abstainOn;$('dispBtnToggle').checked=dispBtnOn;$('saveMode').value=saveMode;$('folderRow').classList.toggle('hidden',saveMode!=='folder');if(document.activeElement!==$('formLink'))$('formLink').value=formLink;linkBtns();$('openDisplayBtn').classList.toggle('hidden',!dispBtnOn);$('sortMode').value=sortMode;{let cq='';try{cq=currentQR();}catch(e){qrErr=String(e&&e.message||e);}$('qrShowBtn').classList.toggle('hidden',!cq);const p=$('qrPrev');if(qrData){p.src=qrData;p.classList.remove('hidden');}else{p.removeAttribute('src');p.classList.add('hidden');}$('qrClear').classList.toggle('hidden',!qrData);}$('abstainRow').classList.toggle('hidden',!abstainOn);
   $('headerState').textContent=m.open?'VOTING OPEN':(m.start?'VOTING CLOSED':'NO MOTION');$('headerState').className='pill '+(m.open?'live':'');
   $('voteToggle').textContent=m.open?'Close Voting':'Open Voting';$('voteToggle').className='btn '+(m.open?'danger':'primary');
   $('motionHint').textContent=m.open?'Voting is open. Responses update automatically.':(m.start?'Voting is closed.':'Set the motion details, then open voting.');
