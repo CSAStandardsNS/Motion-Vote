@@ -127,8 +127,7 @@ h1,h2{margin:0;font-weight:650}h2{font-size:16px}
 .pp-scroll{max-height:320px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px}
 table.pp{width:100%;border-collapse:collapse;font-size:13.5px}table.pp th,table.pp td{padding:5px 12px;text-align:left;border-bottom:1px solid #eef0f3;white-space:nowrap}
 table.pp th{position:sticky;top:0;background:#f2f4f7;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#475467;z-index:1}
-table.pp td.n,table.pp th.n{width:36px;text-align:right;color:#98a2b3}table.pp td.id{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:#0b0f19}
-table.pp tr.dup td.id,table.pp td.dupid{color:#7c3aed}.pp-skip{padding:7px 12px;font-size:12.5px;color:#8a6100;background:#fff8e6}
+table.pp td.n,table.pp th.n{width:36px;text-align:right;color:#98a2b3}.pp-skip{padding:7px 12px;font-size:12.5px;color:#8a6100;background:#fff8e6}
 .st{font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;border:1px solid}.st.new{color:#157a4b;border-color:#1f9d63;background:#e9f8f0}.st.dupst{color:#7c3aed;border-color:#7c3aed;background:#f3ecff}.st.old{color:#667085;border-color:#d0d5dd;background:#f2f4f7}
 .pmode{display:flex;gap:18px;margin:0 0 8px;font-size:13px;font-weight:600;color:#344054}.pmode label{display:flex;gap:6px;align-items:center;cursor:pointer}
 .ed-top{display:flex;gap:12px;align-items:baseline;margin-bottom:8px}.ed-top b{font-size:14px;color:var(--title)}
@@ -143,7 +142,6 @@ table.pp tr.dup td.id,table.pp td.dupid{color:#7c3aed}.pp-skip{padding:7px 12px;
 .mtile .mt-id{display:block;margin-top:2px;font-size:15px;font-weight:800;line-height:1.1;white-space:nowrap;color:#0b0f19;letter-spacing:-.01em}
 .mt-id.dup{color:#7c3aed}
 .mtile.for .mt-id{color:#06371f}.mtile.against .mt-id{color:#5c0d05}.mtile.proxy .mt-id{color:#0f2466}.mtile.abstain .mt-id{color:#3f2c00}.mtile.absent .mt-id{color:#344054}
-.mt-nm{font-size:12px;font-weight:700;color:#1d2939;white-space:nowrap;line-height:1.2}
 .mtile .mt-proxy{line-height:1.2}
 .mtile .mt-btns{position:absolute;left:0;right:0;bottom:0;display:none;gap:5px;justify-content:center;margin:0;padding:3px;background:rgba(255,255,255,.96);border-top:1px solid #dfe3ea;border-radius:0 0 9px 9px;z-index:2}
 .mtile:hover .mt-btns,.mtile:focus-within .mt-btns{display:flex}
@@ -214,7 +212,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 41</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 42</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -282,7 +280,7 @@ function pasteRender(){const box=$('pastePrev');if(!box)return;const text=$('pas
   const cnt={};list.forEach((m,i)=>{const k=fkey(idFor(m,i));cnt[k]=(cnt[k]||0)+1;});
   {const dn=Object.values(cnt).filter(n=>n>1).length;if(dn)head+=' \u00b7 <span class="pp-warn">'+dn+' duplicate name'+(dn===1?'':'s')+'</span>';}
   box.innerHTML='<div class="pp-head">'+head+'</div><div class="pp-scroll"><table class="pp"><thead><tr><th class="n">#</th><th>First name</th><th>Last name</th><th>Status</th></tr></thead><tbody>'
-   +list.map((m,i)=>{const id=idFor(m,i),isOld=have.has(keyFN(m));return '<tr class="'+(cnt[fkey(id)]>1?'dup':'')+'"><td class="n">'+(i+1)+'</td><td>'+esc(m.first)+'</td><td>'+esc(m.last)+'</td><td><span class="st '+(cnt[fkey(id)]>1?'dupst':(isOld?'old':'new'))+'">'+(cnt[fkey(id)]>1?'Duplicate name':(isOld?(pasteMode==='add'?'Already on roster':'Kept'):'New'))+'</span></td></tr>';}).join('')
+   +list.map((m,i)=>{const id=idFor(m,i),isOld=have.has(keyFN(m));return '<tr><td class="n">'+(i+1)+'</td><td>'+esc(m.first)+'</td><td>'+esc(m.last)+'</td><td><span class="st '+(cnt[fkey(id)]>1?'dupst':(isOld?'old':'new'))+'">'+(cnt[fkey(id)]>1?'Duplicate name':(isOld?(pasteMode==='add'?'Already on roster':'Kept'):'New'))+'</span></td></tr>';}).join('')
    +'</tbody></table>'+(skipped.length?'<div class="pp-skip">Skipped: '+skipped.map(esc).join(' \u00b7 ')+'</div>':'')+'</div>';
   box.classList.remove('hidden');}
 function applyPaste(){const text=$('pasteArea').value;if(!text.trim())return;const list=parsePaste(text);if(!list.length){showToast('No names found. Use two columns: first name, last name.');return;}
@@ -528,7 +526,7 @@ window.addEventListener('pagehide',()=>{tabLeave();if(dbOk&&window.FBAPI)FBAPI.r
 function initFb(){setTimeout(()=>{if(!window.FBAPI){setChip('Cannot reach Firebase','bad');}},6000);$('authEmail').addEventListener('keydown',e=>{if(e.key==='Enter')doContinue();});$('authOld').addEventListener('keydown',e=>{if(e.key==='Enter')doContinue();});$('cidNow').textContent='Not set';}
 function effectiveLink(){if(!/^https?:/.test(location.protocol))return '';let u;try{u=new URL('vote.html',location.href).href;}catch(e){return '';}if(!cid)return u;try{const x=new URL(u);x.searchParams.set('c',cid);return x.href;}catch(e){return u;}}
 function qrWhy(){if(!fbUser)return 'Sign in first.';if(!cid||!fbCommitteeOk)return codeFail?'Your voting code could not be set up ('+codeFail+').':'Your voting code is still being set up.';if(!effectiveLink())return 'This page was opened from a file. Open it from your website address, or paste the voting page link into Settings.';return 'The QR code could not be made ('+(qrErr||'unknown reason')+').';}
-function exportVotes(){const s=compute(),byKey={};roster.forEach(m=>{byKey[fkey(m.id)]=m;});
+function exportVotes(){const s=compute();
   const com=committeeNo.trim(),title=($('title').value||s.motion.title||'').trim(),desc=($('description').value||s.motion.description||'').trim();
   const firstMs={};fbVotes.slice().sort((a,b)=>a.ms-b.ms).forEach(v=>{if(!(v.target in firstMs))firstMs[v.target]=v.ms;});
   const rows=[['Committee number','Motion title','Motion details','Member (Last, First)','Vote','Entered','Proxy / alternate','Time']];
@@ -753,7 +751,7 @@ h1{margin:2px 0 0;font-size:clamp(18px,1.8vw,26px);line-height:1.15;font-weight:
 .stat.sf span{color:#1f9d63}.stat.sa span{color:#d64545}.stat.sb span{color:#c28a00}
 .banner{margin:0;display:flex;align-items:center;font-size:clamp(20px,2.4vw,32px);font-weight:850;padding:6px 18px;border-radius:10px;background:#eef1f5;border-left:8px solid #98a2b3;color:#18202b}
 .banner.carried{background:#e8f7ef;border-color:#1f9d63;color:#157a4b}.banner.defeated,.banner.noquorum{background:#fdf0ef;border-color:#d64545;color:#b42318}.banner.incomplete{background:#fff8e6;border-color:#e0a800;color:#8a6100}
-.chips{display:flex;gap:8px;margin-bottom:7px;flex:none}.chip{background:#fff;border:1px solid #dfe3ea;border-radius:999px;padding:2px 12px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#667085;font-weight:700}.chip b{font-size:15px;color:#18202b;margin-left:6px}
+.chips{display:flex;align-items:center;gap:8px;margin-bottom:7px;flex:none}.chip{background:#fff;border:1px solid #dfe3ea;border-radius:999px;padding:2px 12px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#667085;font-weight:700}.chip b{font-size:15px;color:#18202b;margin-left:6px}
 .tiles{flex:1;min-height:0;display:grid;gap:7px;grid-template-columns:repeat(var(--cols,6),minmax(0,1fr));grid-template-rows:repeat(var(--rows,8),minmax(0,1fr))}
 .tiles.scroll{overflow:auto;grid-template-rows:none;grid-auto-rows:60px}
 .tile{position:relative;border-radius:10px;border:1px solid #dfe3ea;background:#fff;padding:17px 8px 3px;display:flex;flex-direction:column;justify-content:center;min-width:0;min-height:0;overflow:hidden}
@@ -771,11 +769,12 @@ h1{margin:2px 0 0;font-size:clamp(18px,1.8vw,26px);line-height:1.15;font-weight:
 .tile.absent{background:#eef0f3;border-color:#d7dce3;opacity:.92}.tile.absent .tid{color:#344054}.tile.absent .vt{color:#7a8494}.tile.absent-voted{border-color:#a15c00;border-style:dashed}
 .mt-btns{position:absolute;left:0;right:0;bottom:0;display:none;gap:4px;justify-content:center;padding:3px;background:rgba(255,255,255,.95);border-top:1px solid #dfe3ea}.tile:hover .mt-btns{display:flex}
 .mv{width:30px;height:20px;font-size:11px;font-weight:800;border:1px solid #c7ced8;border-radius:5px;background:#fff;color:#344054;cursor:pointer;padding:0}.mv.on.for{background:#1f9d63;border-color:#1f9d63;color:#fff}.mv.on.against{background:#d64545;border-color:#d64545;color:#fff}.mv.on.abstain{background:#c28a00;border-color:#c28a00;color:#fff}
-.qrbtn{position:fixed;right:16px;bottom:12px;z-index:6;background:#165c7d;color:#fff;border:0;border-radius:9px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;opacity:.85}.qrov{position:fixed;inset:0;z-index:5;background:rgba(244,246,249,.98);display:none;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:#475467;font-size:18px;font-weight:600}.qrov img{max-width:78vmin;max-height:78vmin;background:#fff;padding:18px;border-radius:14px;border:1px solid #dfe3ea;image-rendering:pixelated}
+.qrbtn{margin-left:auto;background:#165c7d;color:#fff;border:0;border-radius:999px;padding:4px 16px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}.qrbtn:hover{background:#0f4560}
+.qrov{position:fixed;inset:0;z-index:5;background:rgba(244,246,249,.98);display:none;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:#475467;font-size:18px;font-weight:600}.qrov img{max-width:78vmin;max-height:78vmin;background:#fff;padding:18px;border-radius:14px;border:1px solid #dfe3ea;image-rendering:pixelated}
 </style></head><body><div class="top"><div><div class="eyebrow">CSA Standards · Technical Committee</div><h1 id="title">Motion Vote</h1><div class="desc" id="desc"></div></div><div class="topr"><img class="dlogo" src="${LOGO_URI}" alt="CSA Standards"><div class="q" id="q"><span class="ql">Quorum</span><span class="qv" id="qv">NO</span></div></div></div>
 <div class="rrow"><div class="stat sf"><span id="s1">0</span><label>FOR</label></div><div class="banner" id="banner">NO MOTION</div><div class="stat sb" id="abBox" style="display:none"><span id="s6">0</span><label>ABSTAIN</label></div><div class="stat sa"><span id="s2">0</span><label>AGAINST</label></div></div>
-<div class="chips"><div class="chip">Not voted<b id="s3">0</b></div><div class="chip">Present<b id="s4">0</b></div><div class="chip">Quorum req.<b id="s5">0</b></div></div>
-<div class="tiles" id="tiles"></div><button id="qrBtn" class="qrbtn" style="display:none">Show QR code</button><div id="qrOv" class="qrov"><img id="qrImg" alt="QR code"><div>Scan to open the voting page</div></div>
+<div class="chips"><div class="chip">Not voted<b id="s3">0</b></div><div class="chip">Present<b id="s4">0</b></div><div class="chip">Quorum req.<b id="s5">0</b></div><button id="qrBtn" class="qrbtn" style="display:none">Show QR code</button></div>
+<div class="tiles" id="tiles"></div><div id="qrOv" class="qrov"><img id="qrImg" alt="QR code"><div>Scan to open the voting page · click anywhere to close</div></div>
 <script>function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var qb=document.getElementById('qrBtn'),ov=document.getElementById('qrOv');function qrShow(on){ov.style.display=on?'flex':'none';qb.textContent=on?'Hide QR code':'Show QR code';}qb.onclick=function(){qrShow(ov.style.display!=='flex');};ov.onclick=function(){qrShow(false);};
 var mctx=document.createElement('canvas').getContext('2d');
