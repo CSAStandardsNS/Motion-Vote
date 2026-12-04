@@ -213,7 +213,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 37</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 38</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -656,6 +656,31 @@ function exportAttendance(){
 function toggleVoting(){if(motion.open){motion.open=false;save();render();saveSnapshot();}else{if(!fbUser){showToast('Sign in first');openSignIn();return;}if(!fbCommitteeOk){showToast('Still setting up your voting code — try again in a moment');return;}if(motion.id&&motion.start){motion.open=true;showToast('Voting reopened — votes already cast are kept');}else{motion.open=true;motion.id=newMotionId();motion.start=new Date().toISOString();}save();render();}}
 async function newMotion(){if(!inControl()){showToast('This page is paused because another control page is open.');return;}if(!fbUser){showToast('Sign in first');openSignIn();return;}if(!fbCommitteeOk){showToast('Still setting up your voting code — try again in a moment');return;}await saveSnapshot();$('title').value='';$('description').value='';manualVotes={};motion={title:'',description:'',start:new Date().toISOString(),open:true,id:newMotionId()};save();render();}
 function wrapLines(ctx,text,maxWidth){const out=[];let line='';String(text||'').split(/\s+/).filter(Boolean).forEach(w=>{const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxWidth&&line){out.push(line);line=w;}else line=t;});if(line)out.push(line);return out;}
+async function displayCanvas(){
+  const live=displayWin&&!displayWin.closed;
+  let w=1920,h=1080;
+  if(live){w=Math.max(640,displayWin.innerWidth||w);h=Math.max(480,displayWin.innerHeight||h);}
+  const fr=document.createElement('iframe');
+  fr.style.cssText='position:fixed;left:-20000px;top:0;border:0;opacity:0;pointer-events:none;width:'+w+'px;height:'+h+'px';
+  document.body.appendChild(fr);
+  try{
+    const d=fr.contentDocument;d.open();d.write(displayDoc);d.close();
+    await new Promise(r=>setTimeout(r,250));
+    const s=compute();
+    fr.contentWindow.postMessage(Object.assign({},s,{motion:Object.assign({},s.motion,{title:headTitle(s.motion.title)}),qr:currentQR(),mv:Object.fromEntries(s.members.map(m=>[m.id,manualVotes[norm(m.id)]||'']))}),'*');
+    await new Promise(r=>setTimeout(r,600));
+    if(d.fonts&&d.fonts.ready){try{await d.fonts.ready;}catch(e){}}
+    const clone=d.documentElement.cloneNode(true);
+    clone.querySelectorAll('script,#qrBtn,#qrOv').forEach(e=>e.remove());
+    const xml=new XMLSerializer().serializeToString(clone);
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><foreignObject x="0" y="0" width="'+w+'" height="'+h+'">'+xml+'</foreignObject></svg>';
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('render'));i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);});
+    const sc=(w*h<=2400000)?2:1,c=document.createElement('canvas');c.width=w*sc;c.height=h*sc;
+    const x=c.getContext('2d');x.fillStyle='#f4f6f9';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+    c.toDataURL('image/png');
+    return c;
+  }finally{fr.remove();}
+}
 async function saveSnapshot(){
   const s=compute(),st=s.stats,title=headTitle($('title').value.trim()||s.motion.title||'')||'Motion Vote',desc=$('description').value.trim()||s.motion.description||'',W=1600,PAD=60,FONT='Segoe UI,Arial,sans-serif',MONO='Consolas,Menlo,monospace';
   const V={for:{bg:'#e9f8f0',bd:'#1f9d63',nm:'#06371f',tx:'#157a4b',tag:'FOR'},against:{bg:'#fdf0ef',bd:'#d64545',nm:'#5c0d05',tx:'#b42318',tag:'AGAINST'},pending:{bg:'#f2f4f7',bd:'#dfe3ea',nm:'#0b0f19',tx:'#475467',tag:'NOT VOTED'},proxy:{bg:'#edf3ff',bd:'#1f5eff',nm:'#0f2466',tx:'#1f4fd1',tag:'PROXY'},abstain:{bg:'#fff8e6',bd:'#c28a00',nm:'#3f2c00',tx:'#8a6100',tag:'ABSTAIN'},absent:{bg:'#eef0f3',bd:'#d7dce3',nm:'#344054',tx:'#7a8494',tag:'ABSENT'}};
@@ -699,8 +724,9 @@ async function saveSnapshot(){
   const ly=H-38;[['#1f9d63','For'],['#d64545','Against'],['#98a2b3','Not voted'],['#d7dce3','Absent']].reduce((lx,[col,lab])=>{x.fillStyle=col;rr(lx,ly-10,10,10,3);x.fill();x.fillStyle='#667085';x.font='12px '+FONT;x.fillText(lab,lx+16,ly);return lx+16+x.measureText(lab).width+22;},PAD);
   x.fillStyle='#98a2b3';x.font='13px '+FONT;x.textAlign='right';x.fillText('Saved '+new Date().toLocaleString(),W-PAD,ly);x.textAlign='left';
   const fname=snapFileName();
-  if(!(await confirmSnapshot(c.toDataURL('image/png'))))return;
-  const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+  let out=c;try{const dc=await displayCanvas();if(dc)out=dc;}catch(e){showToast('Used the basic snapshot layout ('+((e&&e.message)||'display render failed')+')');}
+  if(!(await confirmSnapshot(out.toDataURL('image/png'))))return;
+  const blob=await new Promise(r=>out.toBlob(r,'image/png'));
   if(saveMode==='folder'&&!snapshotDir&&window.showDirectoryPicker){await pickFolder();}
   if(saveMode==='folder'&&snapshotDir){
     try{
