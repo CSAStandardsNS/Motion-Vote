@@ -54,7 +54,8 @@ const firebaseConfig = {
 };
 const db=getFirestore(initializeApp(firebaseConfig));
 const $=id=>document.getElementById(id);
-const key=s=>String(s||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+// Keep identical to fkey() in MotionVote.html.
+const key=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['\u2019`]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40).replace(/-+$/,'');
 const cid=String(new URLSearchParams(location.search).get('c')||'').trim().toLowerCase();
 let meta=null,roster=[],busy=false;
 const full=m=>m.first+' '+m.last;
@@ -106,7 +107,7 @@ document.querySelectorAll('.vb').forEach(b=>b.addEventListener('click',async()=>
     $('done').classList.add('show');$('done').scrollIntoView({behavior:'smooth'});
   }catch(e){
     const er=$('err');
-    if(e&&e.code==='permission-denied'){const set=votedSet();set.add(votedKey());localStorage.setItem('mv_voted',JSON.stringify(Array.from(set).slice(-200)));er.textContent='Your vote was not changed. A vote for '+who+' was already recorded, or voting has just closed. Votes cannot be changed.';}
+    if(e&&e.code==='permission-denied'){er.textContent='Your vote was not changed. A vote for '+who+' was already recorded, or voting has just closed. Votes cannot be changed.';}
     else er.textContent='Could not send the vote. Check your connection and try again.';
     er.classList.add('show');
   }
