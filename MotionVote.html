@@ -186,7 +186,7 @@ Karen   Smith"></textarea><div class="paste-actions"><button class="btn primary 
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 24</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 25</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div><span class="lnk" onclick="closeSignIn()">Not now</span></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -325,18 +325,25 @@ async function forceControl(){if(!cid||!window.FBAPI){showToast('Sign in first')
   diagRefresh();}
 function lockNote(t){const n=$('lockNote');if(n)n.textContent=t||'';}
 function hideLock(){lockInfo=null;stopTabPoll();stopDevPoll();lockNote('');$('lockBack').classList.add('hidden');chipNow();}
+let lockSeq=0,myClaimAt=0,claimUntil=0;
 function requestTabLock(steal,quiet){if(!('locks' in navigator)||skipTab)return Promise.resolve(true);
+  const myLock=++lockSeq;
   return new Promise(res=>{let granted=false;navigator.locks.request('motionvote-operator',steal?{steal:true}:{ifAvailable:true},lock=>{if(!lock){tabOk=false;if(!quiet)showLock('tab');res(false);return;}granted=true;tabOk=true;res(true);return new Promise(()=>{});})
-    .catch(()=>{
-      // A lock that was granted and later rejected was TAKEN by another tab: pause this page. Only a steal request
-      // that never got the lock falls back to skipping the tab lock.
-      if(granted||!steal){tabOk=false;loseDb(null,true);showLock('tab-lost');}
-      else{skipTab=true;tabOk=true;res(true);}});});}
+    .catch(()=>{if(myLock!==lockSeq&&granted)return;if(granted||!steal){tabOk=false;claimUntil=0;loseDb(null,true);showLock('tab-lost');}else{skipTab=true;tabOk=true;res(true);}});});}
 // A closed tab releases its lock but the waiting page is never told. Retry quietly so a
 // paused tab resumes by itself, and keep a heartbeat so a takeover can tell whether
 // another tab is still open.
 const TAB_KEY='mv_tabs',TAB_MS=2000,TAB_STALE=7000,tabId=sessionId+'-'+Math.random().toString(36).slice(2,6);
 let tabPoll=null;
+// Second safety net: tabs of this browser tell each other when they take control. If two ever believe they are in
+// control, the one that claimed LATER wins and the other pauses itself, whatever the browser's lock events did.
+const ctl=('BroadcastChannel' in window)?new BroadcastChannel('motionvote-ctl'):null;
+function ctlSay(k){if(ctl)try{ctl.postMessage({k:k,id:tabId,at:myClaimAt});}catch(e){}}
+function ctlActive(){return dbOk||Date.now()<claimUntil;}
+function pauseSelf(){claimUntil=0;tabOk=false;loseDb(null,true);if(!lockInfo||lockInfo.kind!=='tab-lost')showLock('tab-lost');}
+if(ctl){ctl.onmessage=e=>{const m=e.data;if(!m||m.id===tabId||!ctlActive())return;
+  if(m.at>myClaimAt||(m.at===myClaimAt&&m.id>tabId))pauseSelf();else ctlSay('claim');};
+  setInterval(()=>{if(dbOk)ctlSay('alive');},2000);}
 function tabMap(){try{return JSON.parse(localStorage.getItem(TAB_KEY)||'{}')||{};}catch(e){return {};}}
 function tabBeat(){const m=tabMap(),now=Date.now();m[tabId]=now;let ch=false;Object.keys(m).forEach(k=>{if(now-m[k]>30000){delete m[k];ch=true;}});try{localStorage.setItem(TAB_KEY,JSON.stringify(m));}catch(e){}}
 function otherTabsAlive(){const m=tabMap(),now=Date.now();return Object.keys(m).some(k=>k!==tabId&&now-m[k]<TAB_STALE);}
@@ -356,7 +363,7 @@ function startDevPoll(){if(devPoll||!fbUser||!fbCommitteeOk||!window.FBAPI)retur
     lockNote('Still open on '+(device||'another device')+(ms?' (last active '+new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+')':'')+'. Checking again…');};
   const tick=()=>{devPoll=null;if(dbOk)return;
     arm();
-    if(!tabOk)return;                        // another tab of this browser holds the tab lock: never claim control from here
+    if(!tabOk)return;
     if(devBusy)return;
     devBusy=true;
     FBAPI.peek(cid).then(d=>{
@@ -375,7 +382,7 @@ function startDevPoll(){if(devPoll||!fbUser||!fbCommitteeOk||!window.FBAPI)retur
   tick();}
 function stopDevPoll(){if(devPoll){clearTimeout(devPoll);devPoll=null;}devBusy=false;}
 function onTabGained(stolen){if(stolen){adoptNext=true;load();render();}hideLock();if(fbUser&&fbCommitteeOk)dbAcquire(false);else if(!fbUser&&fbAuthKnown&&window.FBAPI)openSignIn();}
-function takeOver(){adoptNext=true;$('lockGo').disabled=true;lockNote('Taking control…');
+function takeOver(){adoptNext=true;myClaimAt=Date.now();claimUntil=myClaimAt+20000;ctlSay('claim');$('lockGo').disabled=true;lockNote('Taking control…');
   const wd=setTimeout(()=>{$('lockGo').disabled=false;if(!dbOk)lockNote('Still working on it. You can click again.');},2500);
   const grabTab=()=>{if(!('locks' in navigator))return Promise.resolve(true);if(tabOk)return Promise.resolve(true);return requestTabLock(true);};
   grabTab().then(ok=>{if(!ok)return;return dbAcquire(true);})
@@ -383,8 +390,7 @@ function takeOver(){adoptNext=true;$('lockGo').disabled=true;lockNote('Taking co
     .finally(()=>{clearTimeout(wd);if(!dbOk||!lockInfo)$('lockGo').disabled=false;});}
 let adoptNext=false;
 async function dbGained(r){if(!tabOk)return;const fromElsewhere=!!(r.prev&&r.prev!==sessionId)||adoptNext;adoptNext=false;
-  // Always start a fresh vote listener and reload the saved motion when control is gained.
-  if(fbUnsub){try{fbUnsub();}catch(e){}fbUnsub=null;}fbSubId=null;fbVotes=[];dbOk=true;myGrabAt=Date.now();stopDevPoll();hideLock();watchLease();startBeat();$('lockGo').disabled=false;
+  if(fbUnsub){try{fbUnsub();}catch(e){}fbUnsub=null;}fbSubId=null;fbVotes=[];if(Date.now()-myClaimAt>20000||!myClaimAt)myClaimAt=Date.now();claimUntil=0;dbOk=true;ctlSay('claim');myGrabAt=Date.now();stopDevPoll();hideLock();watchLease();startBeat();$('lockGo').disabled=false;
   if(fromElsewhere||!roster.length){try{await adoptRemote();}catch(e){if(fromElsewhere)fbErr(e);}}
   fbRosterSig='';fbMetaSig='';fbPrivSig='';chipNow();save();render();if(fromElsewhere)showToast('Loaded the current motion, roster and attendance');}
 async function dbAcquire(force){clearTimeout(retryT);
