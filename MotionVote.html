@@ -183,7 +183,7 @@ Karen   Smith"></textarea><div class="paste-actions"><button class="btn primary 
   <div class="opened-row"><label for="saveMode">Save snapshots</label><select id="saveMode" class="sort-sel" onchange="setSaveMode(this.value)"><option value="download">As a browser download</option><option value="folder">To a chosen folder</option></select><span class="muted">File name: date - title - time - result</span></div>
   <div class="opened-row" id="folderRow"><label>Snapshot folder</label><span class="muted" id="folderName">Not set — first save asks</span><button class="btn small" onclick="chooseSnapshotFolder()">Change folder</button></div>
   <div class="abstain-row"><label><input type="checkbox" id="abstainToggle" onchange="setAbstain(this.checked)"> Allow abstentions</label><span class="muted">Not counted as votes cast.</span></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 12</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 14</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div><span class="lnk" onclick="closeSignIn()">Not now</span></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -280,7 +280,7 @@ window.onFbAuth=function(u){fbAuthKnown=true;fbUser=u||null;fbCommitteeOk=false;
 // that the controlling page refreshes every 15 s. A page sends nothing until it holds both.
 const LEASE_STALE_MS=45000,LEASE_BEAT_MS=15000;
 const sessionId=(()=>{let s='';try{s=localStorage.getItem('mv_session')||'';}catch(e){}if(!s){s=Date.now().toString(36)+Math.random().toString(36).slice(2,10);try{localStorage.setItem('mv_session',s);}catch(e){}}return s;})();
-let tabOk=!('locks' in navigator),dbOk=false,fbAuthKnown=false,beatT=null,retryT=null,leaseUnsub=null,lockInfo=null;
+let tabOk=!('locks' in navigator),dbOk=false,fbAuthKnown=false,beatT=null,retryT=null,leaseUnsub=null,lockInfo=null,lossT=null;
 function inControl(){return tabOk&&(!fbUser||!fbCommitteeOk||dbOk);}
 function deviceLabel(){const u=navigator.userAgent;const b=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'a browser';const o=/Windows/.test(u)?'Windows':/iPhone|iPad/.test(u)?'iOS':/Android/.test(u)?'Android':/Mac OS X/.test(u)?'Mac':/Linux/.test(u)?'Linux':'';return b+(o?' on '+o:'');}
 function showLock(kind,info){info=info||{};lockInfo={kind,info};const t=info.ms?new Date(info.ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'',dev=info.device||'another device';
@@ -316,9 +316,13 @@ function startDevPoll(){if(devPoll)return;
     arm();                                   // always schedule the next check first, so nothing can stall it
     if(devBusy||document.hidden)return;
     if(!tabOk||!fbUser||!fbCommitteeOk||!window.FBAPI){lockNote(!fbUser?'Sign in first, then take control.':'Waiting for this page to finish loading…');return;}
-    devBusy=true;setTimeout(()=>{devBusy=false;},10000);
-    FBAPI.acquire(cid,sessionId,deviceLabel(),false,LEASE_STALE_MS)
-      .then(r=>{if(r&&r.ok){dbGained(r);return;}if(r&&!dbOk)lockNote('Still open on '+(r.device||'another device')+'. Checking again…');})
+    devBusy=true;
+    FBAPI.peek(cid).then(d=>{
+      if(dbOk)return;
+      if(d&&d.session===sessionId){dbGained({prev:''});return;}      // the record already names this page
+      if(!d||!d.session||Date.now()-d.ms>=LEASE_STALE_MS)return FBAPI.acquire(cid,sessionId,deviceLabel(),false,LEASE_STALE_MS)
+        .then(r=>{if(r&&r.ok&&!dbOk)dbGained(r);else if(r&&!r.ok&&!dbOk)lockNote('Still open on '+(r.device||'another device')+'. Checking again…');});
+      lockNote('Still open on '+(d.device||'another device')+'. Checking again…');})
       .catch(e=>{if(!dbOk)lockNote(/timeout/.test((e&&e.code)||'')?'The database did not answer. Retrying…':'Could not check for other control pages ('+((e&&e.code)||'error')+'). Retrying…');})
       .finally(()=>{devBusy=false;});};
   tick();}
@@ -350,9 +354,22 @@ async function adoptRemote(){const s=await FBAPI.loadState(cid);
   if(s.meta){motion.id=s.meta.motionId||'';motion.open=!!(s.meta.open&&s.meta.motionId);motion.title=s.meta.title||'';motion.description=s.meta.description||'';abstainOn=!!s.meta.abstainOn;motion.cid=cid;}
   if(s.priv){attendance=s.priv.attendance||{};manualVotes=s.priv.manualVotes||{};motion.start=s.priv.start||null;}
   if(motion.id&&!motion.start)motion.start=new Date().toISOString();}
-function watchLease(){if(leaseUnsub)return;leaseUnsub=FBAPI.watchLease(cid,d=>{if(dbOk&&d&&d.session&&d.session!==sessionId)loseDb(d);});}
+function watchLease(){if(leaseUnsub)return;leaseUnsub=FBAPI.watchLease(cid,d=>{
+  if(!dbOk||!d||!d.session||d.session===sessionId)return;
+  loseDb(d);});}
 function startBeat(){clearInterval(beatT);beatT=setInterval(()=>{if(!dbOk)return;FBAPI.heartbeat(cid,sessionId,deviceLabel()).then(r=>{if(r&&r.lost)loseDb(r);}).catch(()=>{});},LEASE_BEAT_MS);}
-function loseDb(info,quiet){const was=dbOk;dbOk=false;clearTimeout(fbT);clearTimeout(retryT);clearInterval(beatT);beatT=null;if(leaseUnsub){leaseUnsub();leaseUnsub=null;}if(was&&!quiet&&tabOk)showLock('device-lost',info);if(fbUser)chipNow();}
+function loseDb(info,quiet){const was=dbOk;dbOk=false;clearTimeout(fbT);clearTimeout(retryT);clearInterval(beatT);beatT=null;if(leaseUnsub){leaseUnsub();leaseUnsub=null;}
+  if(was&&!quiet&&tabOk)confirmLoss(info);
+  if(fbUser)chipNow();}
+// A single clashing record is not proof that another page owns control: check once more before
+// pausing the screen, so a write that crossed ours cannot freeze both pages.
+function confirmLoss(info){clearTimeout(lossT);
+  lossT=setTimeout(()=>{if(dbOk)return;
+    if(!tabOk||!fbUser||!fbCommitteeOk||!window.FBAPI){showLock('device-lost',info);return;}
+    FBAPI.acquire(cid,sessionId,deviceLabel(),false,LEASE_STALE_MS).then(r=>{
+      if(r&&r.ok){dbGained(r);return;}
+      showLock('device-lost',(info&&info.device)?info:(r||{}));}).catch(()=>showLock('device-lost',info));},1600);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&dbOk&&window.FBAPI)FBAPI.heartbeat(cid,sessionId,deviceLabel()).catch(()=>{});});
 window.addEventListener('pagehide',()=>{tabLeave();if(dbOk&&window.FBAPI)FBAPI.release(cid,sessionId).catch(()=>{});});
 function initFb(){setTimeout(()=>{if(!window.FBAPI){setChip('Cannot reach Firebase','bad');}},6000);$('authEmail').addEventListener('keydown',e=>{if(e.key==='Enter')doContinue();});$('authOld').addEventListener('keydown',e=>{if(e.key==='Enter')doContinue();});$('cidNow').textContent='Not set';}
 function effectiveLink(){if(!/^https?:/.test(location.protocol))return '';let u;try{u=new URL('vote.html',location.href).href;}catch(e){return '';}if(!cid)return u;try{const x=new URL(u);x.searchParams.set('c',cid);return x.href;}catch(e){return u;}}
@@ -606,22 +623,18 @@ window.FBAPI={
   async migrate(e,oldPw){if(!orgOk(e))throw err('mv/domain');const em=String(e).trim().toLowerCase();const c=await signInWithEmailAndPassword(auth,em,oldPw);await updatePassword(c.user,derive(em));},
   signOut:()=>signOut(auth),
   // Take control unless another session checked in less than `stale` ms ago (or `force`).
-  // These are single-attempt reads and writes on purpose: a transaction retries with backoff
-  // whenever the document is touched, so two devices polling one another can starve each
-  // other's transaction and both end up waiting forever. A plain write always answers.
-  acquire:(cid,session,device,force,stale)=>withTimeout((async()=>{
-    const s=await getDoc(leaseRef(cid)),d=s.exists()?s.data():null;
+  // These are transactions because the check and the write must be one step: otherwise a
+  // heartbeat already in flight can land after a takeover and hand control straight back,
+  // leaving both pages paused. Polling never writes (see peek), so nothing starves here.
+  acquire:(cid,session,device,force,stale)=>withTimeout(runTransaction(db,async tx=>{const s=await tx.get(leaseRef(cid)),d=s.exists()?s.data():null;
     if(d&&d.session&&d.session!==session&&!force&&Date.now()-tms(d.ts)<stale)return {ok:false,device:d.device||'',ms:tms(d.ts)};
-    await setDoc(leaseRef(cid),{session,last:session,device,ts:serverTimestamp()});
-    return {ok:true,prev:d?(d.session||d.last||''):''};})(),8000),
-  heartbeat:(cid,session,device)=>withTimeout((async()=>{
-    const s=await getDoc(leaseRef(cid)),d=s.exists()?s.data():null;
+    tx.set(leaseRef(cid),{session,last:session,device,ts:serverTimestamp()});return {ok:true,prev:d?(d.session||d.last||''):''};}),10000),
+  heartbeat:(cid,session,device)=>withTimeout(runTransaction(db,async tx=>{const s=await tx.get(leaseRef(cid)),d=s.exists()?s.data():null;
     if(d&&d.session&&d.session!==session)return {lost:true,device:d.device||'',ms:tms(d.ts)};
-    await setDoc(leaseRef(cid),{session,last:session,device,ts:serverTimestamp()});
-    return {lost:false};})(),8000),
-  release:(cid,session)=>withTimeout((async()=>{
-    const s=await getDoc(leaseRef(cid));
-    if(s.exists()&&s.data().session===session)await setDoc(leaseRef(cid),Object.assign({},s.data(),{session:''}));})(),8000),
+    tx.set(leaseRef(cid),{session,last:session,device,ts:serverTimestamp()});return {lost:false};}),10000),
+  release:(cid,session)=>withTimeout(runTransaction(db,async tx=>{const s=await tx.get(leaseRef(cid));if(s.exists()&&s.data().session===session)tx.update(leaseRef(cid),{session:''});}),10000),
+  // Read-only check used while paused: never writes, so two waiting pages cannot block each other.
+  peek:(cid)=>withTimeout(getDoc(leaseRef(cid)).then(s=>{const d=s.exists()?s.data():null;return d?{session:d.session||'',device:d.device||'',ms:tms(d.ts)}:null;}),8000),
   watchLease:(cid,cb)=>onSnapshot(leaseRef(cid),s=>{const d=s.exists()?s.data():null;cb(d?{session:d.session||'',device:d.device||'',ms:tms(d.ts)}:null);},()=>{}),
   async loadState(cid){const g=p=>getDoc(doc(db,'committees',cid,...p)).then(s=>s.exists()?s.data():null).catch(()=>null);
     const [meta,roster,priv]=await Promise.all([g(['meta','current']),g(['roster','list']),g(['private','state'])]);return {meta,roster,priv};},
