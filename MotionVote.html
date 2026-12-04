@@ -183,7 +183,7 @@ Karen   Smith"></textarea><div class="paste-actions"><button class="btn primary 
   <div class="opened-row"><label for="saveMode">Save snapshots</label><select id="saveMode" class="sort-sel" onchange="setSaveMode(this.value)"><option value="download">As a browser download</option><option value="folder">To a chosen folder</option></select><span class="muted">File name: date - title - time - result</span></div>
   <div class="opened-row" id="folderRow"><label>Snapshot folder</label><span class="muted" id="folderName">Not set — first save asks</span><button class="btn small" onclick="chooseSnapshotFolder()">Change folder</button></div>
   <div class="abstain-row"><label><input type="checkbox" id="abstainToggle" onchange="setAbstain(this.checked)"> Allow abstentions</label><span class="muted">Not counted as votes cast.</span></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 8</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 10</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div><span class="lnk" onclick="closeSignIn()">Not now</span></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -196,8 +196,8 @@ const $=id=>document.getElementById(id);
 function norm(s){return (s||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g,'');}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function downloadBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
-function save(){if(!inControl())return;fbSync();localStorage.setItem('motionVote',JSON.stringify({roster,attendance,manualVotes,abstainOn,motion,sortMode,qrData,dispBtnOn,saveMode,formLink}));}
-function load(){try{const d=JSON.parse(localStorage.getItem('motionVote')||'{}');roster=d.roster||[];attendance=d.attendance||{};manualVotes=d.manualVotes||{};abstainOn=!!d.abstainOn;sortMode=d.sortMode||'pasted';qrData=d.qrData||'';dispBtnOn=d.dispBtnOn!==false;saveMode=d.saveMode==='folder'?'folder':'download';formLink=d.formLink||'';motion=Object.assign({title:'',description:'',start:null,open:false},d.motion||{});}catch(e){}}
+function save(){if(!inControl())return;fbSync();localStorage.setItem('motionVote',JSON.stringify({roster,attendance,manualVotes,abstainOn,motion,sortMode,qrData,dispBtnOn,saveMode}));}
+function load(){try{const d=JSON.parse(localStorage.getItem('motionVote')||'{}');roster=d.roster||[];attendance=d.attendance||{};manualVotes=d.manualVotes||{};abstainOn=!!d.abstainOn;sortMode=d.sortMode||'pasted';qrData=d.qrData||'';dispBtnOn=d.dispBtnOn!==false;saveMode=d.saveMode==='folder'?'folder':'download';formLink='';motion=Object.assign({title:'',description:'',start:null,open:false},d.motion||{});}catch(e){}}
 function showToast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
 function confirmSnapshot(pv){
   return new Promise(resolve=>{
@@ -241,7 +241,7 @@ function syncMotionFields(){motion.title=$('title').value;motion.description=$('
 function setAbstain(on){abstainOn=on;if(!on){Object.keys(manualVotes).forEach(k=>{if(manualVotes[k]==='abstain')delete manualVotes[k];});}save();render();}
 function toLocalInput(iso){const d=new Date(iso);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 function setOpenedAt(v){if(!v)return;motion.start=new Date(v).toISOString();save();render();}
-let fbUser=null,fbVotes=[],fbUnsub=null,fbSubId=null,fbRosterSig='',fbMetaSig='',fbPrivSig='',fbT=null,cid='',fbCommitteeOk=false,codeFail='';
+let signingOut=false;let fbUser=null,fbVotes=[],fbUnsub=null,fbSubId=null,fbRosterSig='',fbMetaSig='',fbPrivSig='',fbT=null,cid='',fbCommitteeOk=false,codeFail='';
 // Keep identical to key() in vote.html.
 const fkey=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['\u2019`]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40).replace(/-+$/,'');
 function newMotionId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
@@ -266,14 +266,14 @@ async function doContinue(){const e=$('authEmail').value.trim();if(!e){authMsg('
     else if(oldWrapOpen&&/invalid-credential|wrong-password/.test(c)){authMsg('That old password is not correct. If you have forgotten it, delete your account under Authentication, then Users, in the Firebase console and click Continue again.');}
     else{const r=authErrText(x);authMsg(r[0],r[1]);}}
   $('authGo').disabled=false;}
-async function authBtnClick(){if(fbUser){if(dbOk){try{await FBAPI.release(cid,sessionId);}catch(e){}}loseDb(null,true);FBAPI.signOut();}else openSignIn();}
+async function authBtnClick(){if(fbUser){signingOut=true;if(dbOk){try{await FBAPI.release(cid,sessionId);}catch(e){}}loseDb(null,true);FBAPI.signOut();}else openSignIn();}
 // The voting code is the part of the email before the @ (the database rules enforce the same).
 function codeFromEmail(em){const c=String(em||'').trim().toLowerCase().split('@')[0];return /^[a-z0-9][a-z0-9._-]{0,63}$/.test(c)?c:'';}
 async function setupCode(){codeFail='';cid='';const code=codeFromEmail(fbUser.email);
   if(!code){fbCommitteeOk=false;codeFail='email-format';chipNow();render();showToast('This email address cannot be used as a voting code: only letters, numbers, dots, hyphens and underscores are allowed before the @.');return;}
-  fbVotes=[];if(fbUnsub){fbUnsub();fbUnsub=null;}fbSubId=null;if(motion.id&&motion.cid!==code){motion.id='';motion.open=false;}motion.cid=code;
+  fbVotes=[];if(fbUnsub){fbUnsub();fbUnsub=null;}fbSubId=null;if(motion.id&&motion.cid!==code){motion.id='';motion.open=false;}if(motion.cid&&motion.cid!==code){roster=[];attendance={};manualVotes={};}motion.cid=code;
   cid=code;fbCommitteeOk=true;fbRosterSig='';fbMetaSig='';fbPrivSig='';chipNow();render();await dbAcquire(false);}
-window.onFbAuth=function(u){fbAuthKnown=true;fbUser=u||null;fbCommitteeOk=false;cid='';codeFail='';loseDb(null,true);if(u){closeSignIn();chipNow();$('authBtn').textContent='Sign out';showToast('Signed in');setupCode();}else{if(fbUnsub){fbUnsub();fbUnsub=null;}fbVotes=[];fbSubId=null;chipNow();$('authBtn').textContent='Sign in';render();if(tabOk)openSignIn();}};
+window.onFbAuth=function(u){fbAuthKnown=true;fbUser=u||null;fbCommitteeOk=false;cid='';codeFail='';loseDb(null,true);if(u){closeSignIn();chipNow();$('authBtn').textContent='Sign out';showToast('Signed in');setupCode();}else{if(fbUnsub){fbUnsub();fbUnsub=null;}fbVotes=[];fbSubId=null;chipNow();$('authBtn').textContent='Sign in';render();if(tabOk&&!signingOut)openSignIn();signingOut=false;}};
 // ---------- One control page at a time ----------
 // Tabs in one browser: the browser's Web Locks API (only one tab can hold the lock).
 // Different browsers/computers: a "lease" record at committees/{code}/meta/operator
@@ -288,19 +288,38 @@ function showLock(kind,info){info=info||{};lockInfo={kind,info};const t=info.ms?
     'tab-lost':['Control moved to another tab','Another tab of this browser took over. This page is paused so the two cannot overwrite each other.','Take back control'],
     device:['Open on another device','Motion Vote is already open on '+dev+(t?' (last active '+t+')':'')+'. Only one control page can be active at a time. If you take over here, the other page will be paused and this page will load its current motion, roster and attendance.','Take over here'],
     'device-lost':['Control moved to another device','Motion Vote was taken over on '+dev+(t?' at '+t:'')+'. This page is paused so the two cannot overwrite each other.','Take back control']}[kind];
-  $('lockTitle').textContent=M[0];$('lockText').textContent=M[1];$('lockGo').textContent=M[2];$('lockGo').disabled=false;closeSignIn();$('lockBack').classList.remove('hidden');chipNow();}
-function hideLock(){lockInfo=null;$('lockBack').classList.add('hidden');}
-function requestTabLock(steal){if(!('locks' in navigator))return Promise.resolve(true);
-  return new Promise(res=>{navigator.locks.request('motionvote-operator',steal?{steal:true}:{ifAvailable:true},lock=>{if(!lock){tabOk=false;showLock('tab');res(false);return;}tabOk=true;res(true);return new Promise(()=>{});})
+  $('lockTitle').textContent=M[0];$('lockText').textContent=M[1];$('lockGo').textContent=M[2];$('lockGo').disabled=false;closeSignIn();$('lockBack').classList.remove('hidden');chipNow();
+  if(kind==='tab'||kind==='tab-lost')startTabPoll();else stopTabPoll();}
+function hideLock(){lockInfo=null;stopTabPoll();$('lockBack').classList.add('hidden');}
+function requestTabLock(steal,quiet){if(!('locks' in navigator))return Promise.resolve(true);
+  return new Promise(res=>{navigator.locks.request('motionvote-operator',steal?{steal:true}:{ifAvailable:true},lock=>{if(!lock){tabOk=false;if(!quiet)showLock('tab');res(false);return;}tabOk=true;res(true);return new Promise(()=>{});})
     .catch(()=>{tabOk=false;loseDb(null,true);showLock('tab-lost');});});}
+// A closed tab releases its lock but the waiting page is never told. Retry quietly so a
+// paused tab resumes by itself, and keep a heartbeat so a takeover can tell whether
+// another tab is still open.
+const TAB_KEY='mv_tabs',TAB_MS=2000,TAB_STALE=7000,tabId=sessionId+'-'+Math.random().toString(36).slice(2,6);
+let tabPoll=null;
+function tabMap(){try{return JSON.parse(localStorage.getItem(TAB_KEY)||'{}')||{};}catch(e){return {};}}
+function tabBeat(){const m=tabMap(),now=Date.now();m[tabId]=now;let ch=false;Object.keys(m).forEach(k=>{if(now-m[k]>30000){delete m[k];ch=true;}});try{localStorage.setItem(TAB_KEY,JSON.stringify(m));}catch(e){}}
+function otherTabsAlive(){const m=tabMap(),now=Date.now();return Object.keys(m).some(k=>k!==tabId&&now-m[k]<TAB_STALE);}
+function tabLeave(){const m=tabMap();delete m[tabId];try{localStorage.setItem(TAB_KEY,JSON.stringify(m));}catch(e){}}
+function startTabPoll(){if(tabPoll||!('locks' in navigator))return;tabPoll=setInterval(()=>{if(tabOk||!lockInfo)return;requestTabLock(false,true).then(ok=>{if(ok){stopTabPoll();onTabGained(true);showToast('This tab took over control');}});},1500);}
+function stopTabPoll(){if(tabPoll){clearInterval(tabPoll);tabPoll=null;}}
 function onTabGained(stolen){if(stolen){load();render();}hideLock();if(fbUser&&fbCommitteeOk)dbAcquire(false);else if(!fbUser&&fbAuthKnown&&window.FBAPI)openSignIn();}
-function takeOver(){$('lockGo').disabled=true;const k=lockInfo&&lockInfo.kind;if(k==='tab'||k==='tab-lost')requestTabLock(true).then(ok=>{if(ok)onTabGained(true);});else dbAcquire(true);}
+function takeOver(){$('lockGo').disabled=true;const k=lockInfo&&lockInfo.kind;
+  if(k==='tab'||k==='tab-lost'){
+    const fallback=setTimeout(()=>{
+      if(!otherTabsAlive()){tabOk=true;onTabGained(true);showToast('This tab took over control');}
+      else{$('lockGo').disabled=false;showToast('Another tab is still open. Close it, then try again.');}
+    },2500);
+    requestTabLock(true).then(ok=>{clearTimeout(fallback);if(ok)onTabGained(true);else $('lockGo').disabled=false;});
+  } else dbAcquire(true);}
 async function dbAcquire(force){clearTimeout(retryT);if(!tabOk||!fbUser||!fbCommitteeOk||!window.FBAPI)return;let r;
   try{r=await FBAPI.acquire(cid,sessionId,deviceLabel(),!!force,LEASE_STALE_MS);}
   catch(e){const c=(e&&e.code)||'';$('lockGo').disabled=false;if(/permission/.test(c)){showToast('Could not check for other control pages (permission denied). Publish the latest Firestore rules.');}else{showToast('Cannot reach the database to check for other control pages. Retrying…');retryT=setTimeout(()=>dbAcquire(force),5000);}chipNow();return;}
   if(!r.ok){dbOk=false;showLock('device',r);return;}
   const fromElsewhere=!!(r.prev&&r.prev!==sessionId);dbOk=true;hideLock();watchLease();startBeat();
-  if(fromElsewhere){try{await adoptRemote();}catch(e){fbErr(e);}}
+  if(fromElsewhere||!roster.length){try{await adoptRemote();}catch(e){if(fromElsewhere)fbErr(e);}}
   fbRosterSig='';fbMetaSig='';fbPrivSig='';chipNow();save();render();if(fromElsewhere)showToast('Loaded the current motion, roster and attendance');}
 async function adoptRemote(){const s=await FBAPI.loadState(cid);
   if(s.roster&&Array.isArray(s.roster.members)&&s.roster.members.length)roster=assignIds(s.roster.members.map(m=>({first:String(m.first||''),last:String(m.last||'')})));
@@ -310,9 +329,9 @@ async function adoptRemote(){const s=await FBAPI.loadState(cid);
 function watchLease(){if(leaseUnsub)return;leaseUnsub=FBAPI.watchLease(cid,d=>{if(dbOk&&d&&d.session&&d.session!==sessionId)loseDb(d);});}
 function startBeat(){clearInterval(beatT);beatT=setInterval(()=>{if(!dbOk)return;FBAPI.heartbeat(cid,sessionId,deviceLabel()).then(r=>{if(r&&r.lost)loseDb(r);}).catch(()=>{});},LEASE_BEAT_MS);}
 function loseDb(info,quiet){const was=dbOk;dbOk=false;clearTimeout(fbT);clearTimeout(retryT);clearInterval(beatT);beatT=null;if(leaseUnsub){leaseUnsub();leaseUnsub=null;}if(was&&!quiet&&tabOk)showLock('device-lost',info);if(fbUser)chipNow();}
-window.addEventListener('pagehide',()=>{if(dbOk&&window.FBAPI)FBAPI.release(cid,sessionId).catch(()=>{});});
+window.addEventListener('pagehide',()=>{tabLeave();if(dbOk&&window.FBAPI)FBAPI.release(cid,sessionId).catch(()=>{});});
 function initFb(){setTimeout(()=>{if(!window.FBAPI){setChip('Cannot reach Firebase','bad');}},6000);$('authEmail').addEventListener('keydown',e=>{if(e.key==='Enter')doContinue();});$('authOld').addEventListener('keydown',e=>{if(e.key==='Enter')doContinue();});$('cidNow').textContent='Not set';}
-function effectiveLink(){let u=String(formLink||'').trim();if(!u){if(!/^https?:/.test(location.protocol))return '';u=new URL('vote.html',location.href).href;}if(!cid)return u;try{const x=new URL(/^[a-z][a-z0-9+.-]*:/i.test(u)?u:'https://'+u);x.searchParams.set('c',cid);return x.href;}catch(e){return u;}}
+function effectiveLink(){if(!/^https?:/.test(location.protocol))return '';let u;try{u=new URL('vote.html',location.href).href;}catch(e){return '';}if(!cid)return u;try{const x=new URL(u);x.searchParams.set('c',cid);return x.href;}catch(e){return u;}}
 function qrWhy(){if(!fbUser)return 'Sign in first.';if(!cid||!fbCommitteeOk)return codeFail?'Your voting code could not be set up ('+codeFail+').':'Your voting code is still being set up.';if(!effectiveLink())return 'This page was opened from a file. Open it from your website address, or paste the voting page link into Settings.';return 'The QR code could not be made ('+(qrErr||'unknown reason')+').';}
 function exportVotes(){const byKey={};roster.forEach(m=>{byKey[fkey(m.id)]=m;});const nm=k=>byKey[k]?byKey[k].first+' '+byKey[k].last:k;const rows=[['Time','Member','Proxy / alternate','Vote']].concat(fbVotes.slice().sort((a,b)=>a.ms-b.ms).map(v=>[new Date(v.ms).toLocaleString(),nm(v.target),v.voter===v.target?'':(byKey[v.voter]?nm(v.voter):(v.proxyName||v.voter)),v.vote]));if(rows.length<2){showToast('No votes to export yet');return;}downloadBlob(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),(snapFileName().replace(/\.png$/,'')||'votes')+' - votes.csv');showToast('Votes exported');}
 function sortMembers(list){if(sortMode==='pasted')return list;const k=sortMode==='first'?(m=>[m.first,m.last]):(m=>[m.last,m.first]);const c=(a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:'base'});return list.slice().sort((a,b)=>{const x=k(a),y=k(b);return c(x[0],y[0])||c(x[1],y[1]);});}
@@ -320,7 +339,7 @@ function setSort(v){sortMode=v;save();render();}
 function setDispBtn(v){dispBtnOn=v;save();render();}
 function setSaveMode(v){saveMode=v==='folder'?'folder':'download';save();render();}
 function linkBtns(){const ok=!!(effectiveLink()&&cid);['copyLinkBtn','openLinkBtn'].forEach(i=>$(i).classList.toggle('hidden',!ok));}
-function needLink(){if(effectiveLink()&&cid)return false;showToast(cid?'Add the voting page link in Settings first':qrWhy());if(cid){openSettings();$('formLink').focus();}return true;}
+function needLink(){if(effectiveLink()&&cid)return false;showToast(qrWhy());return true;}
 async function copyFormLink(){if(needLink())return;const L=effectiveLink();let ok=false;try{await navigator.clipboard.writeText(L);ok=true;}catch(e){}if(!ok){try{const ta=document.createElement('textarea');ta.value=L;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e){}}showToast(ok?'Voting link copied':'Could not copy — select the link in Settings and press Ctrl+C');}
 function openFormLink(){if(needLink())return;const u=effectiveLink();if(!/^https?:\/\//i.test(u)){showToast('The link must start with http:// or https://');return;}const w=window.open(u,'_blank','noopener');if(!w)showToast('The browser blocked the new tab — allow pop-ups for this page');}
 function snapFileName(){const s=compute(),d=new Date(),p=n=>String(n).padStart(2,'0'),clean=v=>String(v||'').replace(/[\\\/:*?"<>|]+/g,'').replace(/\s+/g,' ').trim();let title=clean($('title').value||s.motion.title||'Motion Vote');if(title.length>60){title=title.slice(0,60);const k=title.lastIndexOf(' ');if(k>30)title=title.slice(0,k);}title=title.trim()||'Motion Vote';const res=clean(s.result.label)||'Result';return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' - '+title+' - '+p(d.getHours())+p(d.getMinutes())+' - '+res+'.png';}
@@ -381,14 +400,14 @@ function autoQR(){const L=effectiveLink();if(!L||!cid)return '';if(qrCache.k!==L
 function currentQR(){return qrData||autoQR();}
 
 function compute(){
-  const lastCounts={};
-  roster.forEach(m=>{const k=norm(m.last);lastCounts[k]=(lastCounts[k]||0)+1;});
+  const idCounts={};
+  roster.forEach(m=>{const k=fkey(m.id);idCounts[k]=(idCounts[k]||0)+1;});
   const votes={},unmatched=[],proxyActors=new Set();
   const byKey={};roster.forEach(m=>{byKey[fkey(m.id)]=m;});
   if(motion.id){fbVotes.slice().sort((a,b)=>a.ms-b.ms).forEach(v=>{const tm=byKey[v.target],vm=byKey[v.voter],kind=v.vote;if(kind==='abstain'&&!abstainOn)return;if(!tm||!['for','against','abstain'].includes(kind)){unmatched.push({f:v.proxyName||v.voter,g:v.target,vote:v.vote});return;}const key=norm(tm.id),prox=!!v.voter&&v.voter!==v.target;if(prox&&vm)proxyActors.add(norm(vm.id));if(!votes[key])votes[key]={kind,proxy:prox,proxyName:prox?(vm?vm.first+' '+vm.last:(v.proxyName||v.voter)):''};});}
   roster.forEach(m=>{const key=norm(m.id);if(manualVotes[key]&&(manualVotes[key]!=='abstain'||abstainOn))votes[key]={kind:manualVotes[key],proxy:false,proxyName:'',manual:true};});
   let present=0,vfor=0,vagainst=0,vabstain=0,proxies=0,pending=0;
-  const members=roster.map(m=>{const key=norm(m.id),isPresent=!!attendance[key],v=votes[key],actedProxy=!v&&proxyActors.has(key),dup=lastCounts[norm(m.last)]>1;
+  const members=roster.map(m=>{const key=norm(m.id),isPresent=!!attendance[key],v=votes[key],actedProxy=!v&&proxyActors.has(key),dup=idCounts[fkey(m.id)]>1;
     if(isPresent){present++;if(!v&&!actedProxy)pending++;}
     if(v){if(v.kind==='for')vfor++;else if(v.kind==='against')vagainst++;else if(v.kind==='abstain')vabstain++;if(v.proxy)proxies++;}
     return {...m,present:isPresent,proxy:!!(v&&v.proxy),manual:!!(v&&v.manual),proxyName:v?v.proxyName:'',actedProxy,duplicate:dup,vote:v?v.kind:(isPresent?(actedProxy?'proxy':'pending'):'absent')};});
@@ -428,7 +447,7 @@ function exportAttendance(){
   showToast('Attendance exported');
 }
 function toggleVoting(){if(motion.open){motion.open=false;save();render();saveSnapshot();}else{if(!fbUser){showToast('Sign in first');openSignIn();return;}if(!fbCommitteeOk){showToast('Still setting up your voting code — try again in a moment');return;}if(motion.id&&motion.start){motion.open=true;showToast('Voting reopened — votes already cast are kept');}else{motion.open=true;motion.id=newMotionId();motion.start=new Date().toISOString();}save();render();}}
-async function newMotion(){await saveSnapshot();$('title').value='';$('description').value='';manualVotes={};motion={title:'',description:'',start:new Date().toISOString(),open:true,id:newMotionId()};save();render();}
+async function newMotion(){if(!inControl()){showToast('This page is paused because another control page is open.');return;}if(!fbUser){showToast('Sign in first');openSignIn();return;}if(!fbCommitteeOk){showToast('Still setting up your voting code — try again in a moment');return;}await saveSnapshot();$('title').value='';$('description').value='';manualVotes={};motion={title:'',description:'',start:new Date().toISOString(),open:true,id:newMotionId()};save();render();}
 function wrapLines(ctx,text,maxWidth){const out=[];let line='';String(text||'').split(/\s+/).filter(Boolean).forEach(w=>{const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxWidth&&line){out.push(line);line=w;}else line=t;});if(line)out.push(line);return out;}
 async function saveSnapshot(){
   const s=compute(),st=s.stats,title=$('title').value.trim()||s.motion.title||'Motion Vote',desc=$('description').value.trim()||s.motion.description||'',W=1600,PAD=60,FONT='Segoe UI,Arial,sans-serif',MONO='Consolas,Menlo,monospace';
@@ -531,6 +550,7 @@ function openDisplay(){displayWin=window.open('','motionDisplay','width=1400,hei
 function pushDisplay(s){if(displayWin&&!displayWin.closed)displayWin.postMessage(Object.assign({},s,{qr:currentQR(),mv:Object.fromEntries(s.members.map(m=>[m.id,manualVotes[norm(m.id)]||'']))}),'*');}
 (function(){const ml=$('members');ml.addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(b){setManual(b.dataset.id,b.dataset.mv);return;}const ed=e.target.closest('[data-edit]');if(ed)editMember(ed.dataset.edit);});ml.addEventListener('change',e=>{const c=e.target.closest('[data-att]');if(c)setAtt(c.dataset.att,c.checked);});})();
 (function(){const d=$('qrDrop');['dragenter','dragover'].forEach(n=>d.addEventListener(n,e=>{e.preventDefault();d.classList.add('over');}));['dragleave','drop'].forEach(n=>d.addEventListener(n,e=>{e.preventDefault();d.classList.remove('over');}));d.addEventListener('drop',e=>setQR(e.dataTransfer.files[0]));$('qrFile').addEventListener('change',e=>{setQR(e.target.files[0]);e.target.value='';});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!confirmOpen){if(!$('qrBig').classList.contains('hidden'))hideQrBig();else closeSettings();}});})();
+tabBeat();setInterval(tabBeat,TAB_MS);
 load();render();requestTabLock(false).then(ok=>{if(ok)onTabGained(false);});initFb();restoreFolder();
 window.addEventListener('beforeunload',e=>{if(motion.open&&inControl()){e.preventDefault();e.returnValue='';}});
 </script>

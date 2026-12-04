@@ -57,7 +57,7 @@ const $=id=>document.getElementById(id);
 // Keep identical to fkey() in MotionVote.html.
 const key=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['\u2019`]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40).replace(/-+$/,'');
 const cid=String(new URLSearchParams(location.search).get('c')||'').trim().toLowerCase();
-let meta=null,roster=[],busy=false;
+let meta=null,roster=[],busy=false,rosterReady=false;
 const full=m=>m.first+' '+m.last;
 function find(v){
   const k=key(v);if(!k)return null;
@@ -79,20 +79,23 @@ function refresh(){
   $('mdesc').textContent=meta&&meta.description?String(meta.description).trim():'';
   $('abBtn').style.display=meta&&meta.abstainOn?'':'none';
   line($('who'),$('vid').value,'Voting for: ');line($('pwho'),$('prox').value,'Proxy: ');
+  if(open&&!rosterReady){$('who').className='who';$('who').textContent='Loading the member list…';}
   const already=open&&key($('vid').value)&&votedSet().has(votedKey());
   if(already){$('who').className='who warn';$('who').textContent='A vote has already been recorded for this member. It cannot be changed.';}
-  document.querySelectorAll('.vb').forEach(b=>b.disabled=!(open&&key($('vid').value)&&!busy&&!already));
+  document.querySelectorAll('.vb').forEach(b=>b.disabled=!(open&&rosterReady&&key($('vid').value)&&!busy&&!already));
 }
 if(cid){
 onSnapshot(doc(db,'committees',cid,'meta','current'),s=>{meta=s.exists()?s.data():{};refresh();},e=>{$('pill').className='pill closed';$('pill').textContent='CANNOT CONNECT';});
-onSnapshot(doc(db,'committees',cid,'roster','list'),s=>{roster=s.exists()?(s.data().members||[]):[];refresh();});
+onSnapshot(doc(db,'committees',cid,'roster','list'),s=>{roster=s.exists()?(s.data().members||[]):[];rosterReady=true;refresh();},()=>{rosterReady=true;refresh();});
+setTimeout(()=>{if(!rosterReady){rosterReady=true;refresh();}},6000);
 }
 $('vid').value=localStorage.getItem('mv_id')||'';
 ['vid','prox'].forEach(i=>$(i).addEventListener('input',()=>{$('done').classList.remove('show');$('err').classList.remove('show');refresh();}));
 document.querySelectorAll('.vb').forEach(b=>b.addEventListener('click',async()=>{
-  if(!key($('vid').value)||!meta||!meta.open)return;
+  if(!key($('vid').value)||!meta||!meta.open||!rosterReady)return;
   const v=b.dataset.v,target=idOf($('vid').value),tm=roster.find(m=>m.key===target);
-  const proxTxt=$('prox').value.trim(),pm=find(proxTxt),proxName=proxTxt?(pm?full(pm):proxTxt).slice(0,60):'';
+  let proxTxt=$('prox').value.trim();if(proxTxt&&idOf(proxTxt)===target)proxTxt='';
+  const pm=find(proxTxt),proxName=proxTxt?(pm?full(pm):proxTxt).slice(0,60):'';
   const voter=proxTxt?idOf(proxTxt):target;
   const who=tm?full(tm):$('vid').value.trim();
   if(!window.confirm('Submit '+v.toUpperCase()+' for '+who+(proxName?' (by proxy: '+proxName+')':'')+'?\n\nThe first vote for a member is final and cannot be changed.'))return;
