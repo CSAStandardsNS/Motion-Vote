@@ -183,7 +183,7 @@ Karen   Smith"></textarea><div class="paste-actions"><button class="btn primary 
   <div class="opened-row"><label for="saveMode">Save snapshots</label><select id="saveMode" class="sort-sel" onchange="setSaveMode(this.value)"><option value="download">As a browser download</option><option value="folder">To a chosen folder</option></select><span class="muted">File name: date - title - time - result</span></div>
   <div class="opened-row" id="folderRow"><label>Snapshot folder</label><span class="muted" id="folderName">Not set — first save asks</span><button class="btn small" onclick="chooseSnapshotFolder()">Change folder</button></div>
   <div class="abstain-row"><label><input type="checkbox" id="abstainToggle" onchange="setAbstain(this.checked)"> Allow abstentions</label><span class="muted">Not counted as votes cast.</span></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 10</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 11</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div><span class="lnk" onclick="closeSignIn()">Not now</span></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -289,8 +289,8 @@ function showLock(kind,info){info=info||{};lockInfo={kind,info};const t=info.ms?
     device:['Open on another device','Motion Vote is already open on '+dev+(t?' (last active '+t+')':'')+'. Only one control page can be active at a time. If you take over here, the other page will be paused and this page will load its current motion, roster and attendance.','Take over here'],
     'device-lost':['Control moved to another device','Motion Vote was taken over on '+dev+(t?' at '+t:'')+'. This page is paused so the two cannot overwrite each other.','Take back control']}[kind];
   $('lockTitle').textContent=M[0];$('lockText').textContent=M[1];$('lockGo').textContent=M[2];$('lockGo').disabled=false;closeSignIn();$('lockBack').classList.remove('hidden');chipNow();
-  if(kind==='tab'||kind==='tab-lost')startTabPoll();else stopTabPoll();}
-function hideLock(){lockInfo=null;stopTabPoll();$('lockBack').classList.add('hidden');}
+  if(kind==='tab'||kind==='tab-lost'){startTabPoll();stopDevPoll();}else{stopTabPoll();if(kind==='device'||kind==='device-lost')startDevPoll();else stopDevPoll();}}
+function hideLock(){lockInfo=null;stopTabPoll();stopDevPoll();$('lockBack').classList.add('hidden');}
 function requestTabLock(steal,quiet){if(!('locks' in navigator))return Promise.resolve(true);
   return new Promise(res=>{navigator.locks.request('motionvote-operator',steal?{steal:true}:{ifAvailable:true},lock=>{if(!lock){tabOk=false;if(!quiet)showLock('tab');res(false);return;}tabOk=true;res(true);return new Promise(()=>{});})
     .catch(()=>{tabOk=false;loseDb(null,true);showLock('tab-lost');});});}
@@ -305,6 +305,14 @@ function otherTabsAlive(){const m=tabMap(),now=Date.now();return Object.keys(m).
 function tabLeave(){const m=tabMap();delete m[tabId];try{localStorage.setItem(TAB_KEY,JSON.stringify(m));}catch(e){}}
 function startTabPoll(){if(tabPoll||!('locks' in navigator))return;tabPoll=setInterval(()=>{if(tabOk||!lockInfo)return;requestTabLock(false,true).then(ok=>{if(ok){stopTabPoll();onTabGained(true);showToast('This tab took over control');}});},1500);}
 function stopTabPoll(){if(tabPoll){clearInterval(tabPoll);tabPoll=null;}}
+// Same idea for the cross-device lease: a phone tab that is closed does not always manage to
+// release, and a takeover click can be left waiting on the database. Retry quietly so the
+// paused page recovers by itself, and so a click can never leave the button stuck.
+let devPoll=null;
+function startDevPoll(){if(devPoll)return;devPoll=setInterval(()=>{
+  if(dbOk||!lockInfo||document.hidden)return;if(!tabOk||!fbUser||!fbCommitteeOk||!window.FBAPI)return;
+  FBAPI.acquire(cid,sessionId,deviceLabel(),false,LEASE_STALE_MS).then(r=>{if(r&&r.ok){stopDevPoll();dbGained(r);}}).catch(()=>{});},3000);}
+function stopDevPoll(){if(devPoll){clearInterval(devPoll);devPoll=null;}}
 function onTabGained(stolen){if(stolen){load();render();}hideLock();if(fbUser&&fbCommitteeOk)dbAcquire(false);else if(!fbUser&&fbAuthKnown&&window.FBAPI)openSignIn();}
 function takeOver(){$('lockGo').disabled=true;const k=lockInfo&&lockInfo.kind;
   if(k==='tab'||k==='tab-lost'){
@@ -313,14 +321,19 @@ function takeOver(){$('lockGo').disabled=true;const k=lockInfo&&lockInfo.kind;
       else{$('lockGo').disabled=false;showToast('Another tab is still open. Close it, then try again.');}
     },2500);
     requestTabLock(true).then(ok=>{clearTimeout(fallback);if(ok)onTabGained(true);else $('lockGo').disabled=false;});
-  } else dbAcquire(true);}
-async function dbAcquire(force){clearTimeout(retryT);if(!tabOk||!fbUser||!fbCommitteeOk||!window.FBAPI)return;let r;
+  } else {
+    const fallback=setTimeout(()=>{if(dbOk)return;$('lockGo').disabled=false;showToast('The other page is not answering. Still retrying — this page will take control as soon as it can.');},6000);
+    Promise.resolve(dbAcquire(true)).finally(()=>clearTimeout(fallback));
+  }}
+async function dbGained(r){const fromElsewhere=!!(r.prev&&r.prev!==sessionId);dbOk=true;stopDevPoll();hideLock();watchLease();startBeat();$('lockGo').disabled=false;
+  if(fromElsewhere||!roster.length){try{await adoptRemote();}catch(e){if(fromElsewhere)fbErr(e);}}
+  fbRosterSig='';fbMetaSig='';fbPrivSig='';chipNow();save();render();if(fromElsewhere)showToast('Loaded the current motion, roster and attendance');}
+async function dbAcquire(force){clearTimeout(retryT);
+  if(!tabOk||!fbUser||!fbCommitteeOk||!window.FBAPI){$('lockGo').disabled=false;return;}let r;
   try{r=await FBAPI.acquire(cid,sessionId,deviceLabel(),!!force,LEASE_STALE_MS);}
   catch(e){const c=(e&&e.code)||'';$('lockGo').disabled=false;if(/permission/.test(c)){showToast('Could not check for other control pages (permission denied). Publish the latest Firestore rules.');}else{showToast('Cannot reach the database to check for other control pages. Retrying…');retryT=setTimeout(()=>dbAcquire(force),5000);}chipNow();return;}
   if(!r.ok){dbOk=false;showLock('device',r);return;}
-  const fromElsewhere=!!(r.prev&&r.prev!==sessionId);dbOk=true;hideLock();watchLease();startBeat();
-  if(fromElsewhere||!roster.length){try{await adoptRemote();}catch(e){if(fromElsewhere)fbErr(e);}}
-  fbRosterSig='';fbMetaSig='';fbPrivSig='';chipNow();save();render();if(fromElsewhere)showToast('Loaded the current motion, roster and attendance');}
+  await dbGained(r);}
 async function adoptRemote(){const s=await FBAPI.loadState(cid);
   if(s.roster&&Array.isArray(s.roster.members)&&s.roster.members.length)roster=assignIds(s.roster.members.map(m=>({first:String(m.first||''),last:String(m.last||'')})));
   if(s.meta){motion.id=s.meta.motionId||'';motion.open=!!(s.meta.open&&s.meta.motionId);motion.title=s.meta.title||'';motion.description=s.meta.description||'';abstainOn=!!s.meta.abstainOn;motion.cid=cid;}
