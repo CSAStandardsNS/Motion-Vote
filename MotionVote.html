@@ -135,7 +135,8 @@ table.pp tr.dup td.id,table.pp td.dupid{color:#7c3aed}.pp-skip{padding:7px 12px;
 .ed-in{width:100%;min-width:140px;border:1px solid transparent;background:transparent;font:inherit;padding:4px 6px;border-radius:5px;color:#18202b}
 .ed-in:hover{border-color:#cfd5df}.ed-in:focus{border-color:var(--accent);background:#fff;outline:none;box-shadow:0 0 0 3px rgba(22,92,125,.14)}
 .ed-x{border:0;background:none;color:#98a2b3;cursor:pointer;font-size:14px;padding:2px 6px;border-radius:5px}.ed-x:hover{color:#b42318;background:#fdf0ef}
-.motion-row input#committee{flex:0 0 190px;font-weight:700}
+.motion-row input#committee{flex:0 0 100px;width:100px;min-width:0;font-weight:700;padding-left:8px;padding-right:8px}
+.motion-row input#committee::placeholder{font-size:11.5px;font-weight:400}
 body.needlogin .layout{visibility:hidden}
 </style>
 </head>
@@ -152,7 +153,7 @@ body.needlogin .layout{visibility:hidden}
 <main class="layout one">
   <section class="panel">
     <div class="panel-head"><h2>Motion</h2></div>
-    <div class="motion-row"><input id="committee" oninput="syncCommittee()" placeholder="Committee number, e.g. JB101.00" autocomplete="off" spellcheck="false" title="Stays when you start a new motion"><input id="title" oninput="syncMotionFields()" placeholder="Motion title or number" autocomplete="off"></div>
+    <div class="motion-row"><input id="committee" oninput="syncCommittee()" placeholder="Committee #" autocomplete="off" spellcheck="false" title="Committee number. Stays when you start a new motion."><input id="title" oninput="syncMotionFields()" placeholder="Motion title or number" autocomplete="off"></div>
     <textarea id="description" oninput="syncMotionFields()" class="motion-desc" placeholder="Motion details, e.g. Move to approve draft revision 10" style="margin-bottom:0"></textarea>
   </section>
   <section class="panel">
@@ -201,7 +202,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 30</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 31</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -325,7 +326,6 @@ function editMember(id){const m=roster.find(x=>norm(x.id)===norm(id));if(!m)retu
 window.addEventListener('message',e=>{const d=e.data;if(!d||!d.mvcmd||e.source!==displayWin||!inControl())return;if(d.act==='manual')setManual(d.id,d.kind);else if(d.act==='att')setAtt(d.id,d.val);else if(d.act==='rename')renameMember(d.id,d.first,d.last);});
 function syncMotionFields(){motion.title=$('title').value;motion.description=$('description').value;save();}
 function syncCommittee(){committeeNo=$('committee').value;save();render();}
-// What the display, snapshot, file name and voting page show as the heading: committee number, then the motion title.
 function headTitle(t){return [String(committeeNo||'').trim(),String(t||'').trim()].filter(Boolean).join(' \u2014 ');}
 function setAbstain(on){abstainOn=on;if(!on){Object.keys(manualVotes).forEach(k=>{if(manualVotes[k]==='abstain')delete manualVotes[k];});}save();render();}
 function toLocalInput(iso){const d=new Date(iso);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
