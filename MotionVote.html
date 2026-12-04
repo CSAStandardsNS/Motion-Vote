@@ -123,6 +123,12 @@ h1,h2{margin:0;font-weight:650}h2{font-size:16px}
 .authbox label{display:block;font-weight:600;font-size:13px;margin:10px 0 4px}.authbox input{width:100%;box-sizing:border-box;border:1px solid #c7ced8;border-radius:8px;padding:9px 10px;font-size:15px;font-family:inherit}
 #lockBack{z-index:80}#lockBack .authbox p{font-size:14px;line-height:1.45}
 .authbox .msg{font-size:13px;margin-top:8px;min-height:18px;color:#b42318}.authbox .msg.ok{color:#157a4b}.authbox .row{display:flex;gap:8px;margin-top:12px}.authbox .row .btn{flex:1}.authbox .lnk{display:inline-block;margin-top:10px;font-size:13px;color:#165c7d;cursor:pointer;text-decoration:underline}
+.pp-head{font-size:13px;color:#344054;margin:10px 0 6px}.pp-warn{color:#8a6100;font-weight:700}
+.pp-scroll{max-height:300px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px}
+table.pp{width:100%;border-collapse:collapse;font-size:13.5px}table.pp th,table.pp td{padding:5px 12px;text-align:left;border-bottom:1px solid #eef0f3;white-space:nowrap}
+table.pp th{position:sticky;top:0;background:#f2f4f7;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#475467}
+table.pp td.n,table.pp th.n{width:36px;text-align:right;color:#98a2b3}table.pp td.id{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:#0b0f19}
+table.pp tr.dup td.id{color:#7c3aed}.pp-skip{padding:7px 12px;font-size:12.5px;color:#8a6100;background:#fff8e6}
 body.needlogin .layout{visibility:hidden}
 </style>
 </head>
@@ -169,7 +175,7 @@ body.needlogin .layout{visibility:hidden}
     <div class="toolbar"><button class="btn small" onclick="allPresent(false)">Clear attendance</button><button class="btn small" onclick="exportAttendance()">Export attendance</button><button class="btn small" onclick="exportVotes()">Export votes</button><button class="btn small" onclick="editRoster()" id="editRosterBtn">Edit roster</button><select id="sortMode" class="sort-sel" onchange="setSort(this.value)" title="Sort roster"><option value="pasted">Sort: pasted order</option><option value="last">Sort: last name</option><option value="first">Sort: first name</option></select></div>
     <div id="pasteBox" class="paste-box hidden"><textarea id="pasteArea" placeholder="Paste two columns from Excel:
 John    Smith
-Karen   Smith"></textarea><div class="paste-actions"><button class="btn primary small" onclick="applyPaste()">Apply roster</button><button class="btn danger small" onclick="clearRoster()">Clear roster</button><span class="muted">Existing attendance is kept for unchanged names.</span></div></div>
+Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="paste-actions"><button class="btn primary small" onclick="applyPaste()">Apply roster</button><button class="btn danger small" onclick="clearRoster()">Clear roster</button><span class="muted">Existing attendance is kept for unchanged names.</span></div></div>
     <div class="member-list" id="members"></div>
   </section>
 </main>
@@ -187,7 +193,7 @@ Karen   Smith"></textarea><div class="paste-actions"><button class="btn primary 
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 27</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 28</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -230,6 +236,18 @@ function updateFolderLabel(){$('folderName').textContent=snapshotDir?snapshotDir
 async function pickFolder(){if(!window.showDirectoryPicker)return null;try{const h=await showDirectoryPicker({mode:'readwrite',id:'motionSnapshots'});snapshotDir=h;await storeDir(h);updateFolderLabel();return h;}catch(e){return null;}}
 async function chooseSnapshotFolder(){const h=await pickFolder();if(h)showToast('Snapshot folder set to '+h.name);}
 async function restoreFolder(){try{const h=await getDir();if(!h)return;snapshotDir=h;updateFolderLabel();}catch(e){}}
+let pasteLast=null;
+function pasteRender(){const box=$('pastePrev');if(!box)return;const text=$('pasteArea').value;if(text===pasteLast)return;pasteLast=text;
+  if(!text.trim()){box.classList.add('hidden');box.innerHTML='';return;}
+  const list=parsePaste(text),skipped=[];text.split(/\r?\n/).forEach(line=>{const l=line.trim();if(!l)return;let parts=l.split(/\t|,|\s{2,}/);if(parts.length<2)parts=l.split(/\s+/);const f=(parts[0]||'').trim(),la=(parts[1]||'').trim();if(parts.length<2)skipped.push(l+'  (needs a first and a last name)');});
+  const cnt={};list.forEach(m=>{const k=fkey(m.id);cnt[k]=(cnt[k]||0)+1;});
+  const multi=text.split(/\r?\n/).filter(l=>{l=l.trim();if(!l)return false;let p=l.split(/\t|,|\s{2,}/);if(p.length<2)p=l.split(/\s+/);return p.length>2;}).length;
+  box.innerHTML='<div class="pp-head"><b>'+list.length+' member'+(list.length===1?'':'s')+'</b> will be added'+(skipped.length?' · <span class="pp-warn">'+skipped.length+' line'+(skipped.length===1?'':'s')+' skipped</span>':'')+(multi?' · <span class="pp-warn">'+multi+' line'+(multi===1?' has':'s have')+' extra columns that are ignored</span>':'')+'</div>'
+   +'<div class="pp-scroll"><table class="pp"><thead><tr><th class="n">#</th><th>First name</th><th>Last name</th><th>Voting ID</th></tr></thead><tbody>'
+   +list.map((m,i)=>'<tr class="'+(cnt[fkey(m.id)]>1?'dup':'')+'"><td class="n">'+(i+1)+'</td><td>'+esc(m.first)+'</td><td>'+esc(m.last)+'</td><td class="id">'+esc(m.id)+'</td></tr>').join('')
+   +'</tbody></table>'+(skipped.length?'<div class="pp-skip">Skipped: '+skipped.map(esc).join(' · ')+'</div>':'')+'</div>';
+  box.classList.remove('hidden');}
+document.addEventListener('DOMContentLoaded',()=>{const a=$('pasteArea');if(a)a.addEventListener('input',pasteRender);});
 function applyPaste(){const text=$('pasteArea').value;if(!text.trim())return;const old=roster.map(m=>({f:norm(m.first),l:norm(m.last),p:!!attendance[norm(m.id)],v:manualVotes[norm(m.id)]||null}));roster=parsePaste(text);attendance={};manualVotes={};roster.forEach(m=>{const match=old.find(o=>o.f===norm(m.first)&&o.l===norm(m.last));attendance[norm(m.id)]=match?match.p:false;if(match&&match.v)manualVotes[norm(m.id)]=match.v;});editingRoster=false;$('pasteArea').value='';save();render();}
 function clearRoster(){
   if(!roster.length&&!$('pasteArea').value.trim())return;
@@ -530,7 +548,7 @@ function compute(){
 function sub(st,stt){return {none:'Open voting to start a motion.',noquorum:'Attendance has not reached the quorum threshold.',incomplete:'Waiting for every present member to vote.',carried:'Both approval tests were met: a majority of the membership and two-thirds of votes cast.',defeated:'Not approved. The motion needs more than 50% of the '+stt.roster+'-member roster and at least two-thirds of the '+stt.cast+' votes cast.'}[st]||'';}
 function vlabel(v){return {for:'FOR',against:'AGAINST',pending:'NOT VOTED',absent:'ABSENT',proxy:'PROXY',abstain:'ABSTAIN'}[v]||v;}
 function setManual(id,kind){const key=norm(id);if(manualVotes[key]===kind)delete manualVotes[key];else manualVotes[key]=kind;save();render();}
-function render(){const s=compute(),st=s.stats,m=s.motion,res=s.result;
+function render(){pasteRender();const s=compute(),st=s.stats,m=s.motion,res=s.result;
   $('abstainToggle').checked=abstainOn;$('dispBtnToggle').checked=dispBtnOn;$('saveMode').value=saveMode;$('folderRow').classList.toggle('hidden',saveMode!=='folder');$('formLink').value=effectiveLink();linkBtns();$('openDisplayBtn').classList.toggle('hidden',!dispBtnOn);$('sortMode').value=sortMode;{let cq='';try{cq=currentQR();}catch(e){qrErr=String(e&&e.message||e);}$('qrShowBtn').classList.toggle('hidden',!cq);const p=$('qrPrev');if(qrData){p.src=qrData;p.classList.remove('hidden');}else{p.removeAttribute('src');p.classList.add('hidden');}$('qrClear').classList.toggle('hidden',!qrData);}$('abstainRow').classList.toggle('hidden',!abstainOn);
   $('headerState').textContent=m.open?'VOTING OPEN':(m.start?'VOTING CLOSED':'NO MOTION');$('headerState').className='pill '+(m.open?'live':'');
   $('voteToggle').textContent=m.open?'Close Voting':(m.id&&m.start?'Reopen Voting':'Open Voting');$('voteToggle').className='btn '+(m.open?'danger':'primary');
