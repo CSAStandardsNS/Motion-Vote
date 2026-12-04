@@ -124,11 +124,17 @@ h1,h2{margin:0;font-weight:650}h2{font-size:16px}
 #lockBack{z-index:80}#lockBack .authbox p{font-size:14px;line-height:1.45}
 .authbox .msg{font-size:13px;margin-top:8px;min-height:18px;color:#b42318}.authbox .msg.ok{color:#157a4b}.authbox .row{display:flex;gap:8px;margin-top:12px}.authbox .row .btn{flex:1}.authbox .lnk{display:inline-block;margin-top:10px;font-size:13px;color:#165c7d;cursor:pointer;text-decoration:underline}
 .pp-head{font-size:13px;color:#344054;margin:10px 0 6px}.pp-warn{color:#8a6100;font-weight:700}
-.pp-scroll{max-height:300px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px}
+.pp-scroll{max-height:320px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px}
 table.pp{width:100%;border-collapse:collapse;font-size:13.5px}table.pp th,table.pp td{padding:5px 12px;text-align:left;border-bottom:1px solid #eef0f3;white-space:nowrap}
-table.pp th{position:sticky;top:0;background:#f2f4f7;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#475467}
+table.pp th{position:sticky;top:0;background:#f2f4f7;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#475467;z-index:1}
 table.pp td.n,table.pp th.n{width:36px;text-align:right;color:#98a2b3}table.pp td.id{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:#0b0f19}
-table.pp tr.dup td.id{color:#7c3aed}.pp-skip{padding:7px 12px;font-size:12.5px;color:#8a6100;background:#fff8e6}
+table.pp tr.dup td.id,table.pp td.dupid{color:#7c3aed}.pp-skip{padding:7px 12px;font-size:12.5px;color:#8a6100;background:#fff8e6}
+.st{font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;border:1px solid}.st.new{color:#157a4b;border-color:#1f9d63;background:#e9f8f0}.st.old{color:#667085;border-color:#d0d5dd;background:#f2f4f7}
+.pmode{display:flex;gap:18px;margin:0 0 8px;font-size:13px;font-weight:600;color:#344054}.pmode label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.ed-top{display:flex;gap:12px;align-items:baseline;margin-bottom:8px}.ed-top b{font-size:14px;color:var(--title)}
+.ed-in{width:100%;min-width:140px;border:1px solid transparent;background:transparent;font:inherit;padding:4px 6px;border-radius:5px;color:#18202b}
+.ed-in:hover{border-color:#cfd5df}.ed-in:focus{border-color:var(--accent);background:#fff;outline:none;box-shadow:0 0 0 3px rgba(22,92,125,.14)}
+.ed-x{border:0;background:none;color:#98a2b3;cursor:pointer;font-size:14px;padding:2px 6px;border-radius:5px}.ed-x:hover{color:#b42318;background:#fdf0ef}
 body.needlogin .layout{visibility:hidden}
 </style>
 </head>
@@ -173,9 +179,10 @@ body.needlogin .layout{visibility:hidden}
     <div class="panel-head"><h2>Attendance &amp; Membership</h2><span class="muted" id="presentCount">0 / 0 present</span></div>
     <div class="idnote">Each member types the <b>Voting ID</b> shown on their box into the voting page.</div>
     <div class="toolbar"><button class="btn small" onclick="allPresent(false)">Clear attendance</button><button class="btn small" onclick="exportAttendance()">Export attendance</button><button class="btn small" onclick="exportVotes()">Export votes</button><button class="btn small" onclick="editRoster()" id="editRosterBtn">Edit roster</button><select id="sortMode" class="sort-sel" onchange="setSort(this.value)" title="Sort roster"><option value="pasted">Sort: pasted order</option><option value="last">Sort: last name</option><option value="first">Sort: first name</option></select></div>
-    <div id="pasteBox" class="paste-box hidden"><textarea id="pasteArea" placeholder="Paste two columns from Excel:
+    <div id="rosterEd" class="paste-box hidden"><div class="ed-top"><b>Edit roster</b><span class="muted" id="edInfo"></span></div><div class="pp-scroll"><table class="pp ed"><thead><tr><th class="n">#</th><th>First name</th><th>Last name</th><th>Voting ID</th><th></th></tr></thead><tbody id="edBody"></tbody></table></div><div class="paste-actions"><button class="btn small" onclick="edAdd()">+ Add row</button><button class="btn small" onclick="edTogglePaste()">Paste from Excel…</button><span style="flex:1"></span><button class="btn small" onclick="closeEd()">Cancel</button><button class="btn primary small" onclick="edSave()">Save changes</button></div><div class="muted" style="margin-top:6px">Click any name to change it; renaming keeps that member's attendance and manual vote. Press Enter to move down. You can also paste two columns from Excel into any cell.</div></div>
+    <div id="pasteBox" class="paste-box hidden"><div class="pmode"><label><input type="radio" name="pmode" value="replace" checked onchange="setPasteMode('replace')"> Replace roster</label><label><input type="radio" name="pmode" value="add" onchange="setPasteMode('add')"> Add to roster</label></div><textarea id="pasteArea" placeholder="Paste two columns from Excel:
 John    Smith
-Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="paste-actions"><button class="btn primary small" onclick="applyPaste()">Apply roster</button><button class="btn danger small" onclick="clearRoster()">Clear roster</button><span class="muted">Existing attendance is kept for unchanged names.</span></div></div>
+Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="paste-actions"><button id="applyBtn" class="btn primary small" onclick="applyPaste()">Apply roster</button><button class="btn danger small" onclick="clearRoster()">Clear roster</button><span class="muted">Existing attendance is kept for unchanged names.</span></div></div>
     <div class="member-list" id="members"></div>
   </section>
 </main>
@@ -193,7 +200,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 28</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 29</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -236,26 +243,85 @@ function updateFolderLabel(){$('folderName').textContent=snapshotDir?snapshotDir
 async function pickFolder(){if(!window.showDirectoryPicker)return null;try{const h=await showDirectoryPicker({mode:'readwrite',id:'motionSnapshots'});snapshotDir=h;await storeDir(h);updateFolderLabel();return h;}catch(e){return null;}}
 async function chooseSnapshotFolder(){const h=await pickFolder();if(h)showToast('Snapshot folder set to '+h.name);}
 async function restoreFolder(){try{const h=await getDir();if(!h)return;snapshotDir=h;updateFolderLabel();}catch(e){}}
-let pasteLast=null;
-function pasteRender(){const box=$('pastePrev');if(!box)return;const text=$('pasteArea').value;if(text===pasteLast)return;pasteLast=text;
+let pasteLast=null,pasteOpen=false,pasteMode='replace',edRows=[],edDirty=false;
+const keyFN=m=>norm(m.first)+'|'+norm(m.last);
+const rowsFromRoster=()=>roster.map(m=>({first:m.first,last:m.last,orig:norm(m.id)}));
+// Work out the Voting IDs a set of rows would get, and which existing members' IDs would change.
+function planRoster(rows){const list=rows.map(r=>({first:r.first,last:r.last}));assignIds(list);const changed=[];
+  rows.forEach((r,i)=>{if(r.orig){const old=roster.find(m=>norm(m.id)===r.orig);if(old&&norm(old.id)!==norm(list[i].id))changed.push(old.id+' \u2192 '+list[i].id);}});return {list,changed};}
+// Rebuild the roster from rows, carrying attendance and manual votes with each person (even if their ID changes).
+function rebuildRoster(rows){const oa=attendance,om=manualVotes,plan=planRoster(rows),na={},nm={};
+  rows.forEach((r,i)=>{const k=norm(plan.list[i].id);na[k]=r.orig?!!oa[r.orig]:false;if(r.orig&&om[r.orig])nm[k]=om[r.orig];});
+  roster=plan.list;attendance=na;manualVotes=nm;save();render();}
+function pasteRowsFor(list){const cur=rowsFromRoster();
+  if(pasteMode==='add'){const have=new Set(roster.map(keyFN));return cur.concat(list.filter(m=>!have.has(keyFN(m))).map(m=>({first:m.first,last:m.last,orig:null})));}
+  const used=new Set();return list.map(m=>{const o=roster.find(x=>!used.has(norm(x.id))&&keyFN(x)===keyFN(m));if(o)used.add(norm(o.id));return {first:m.first,last:m.last,orig:o?norm(o.id):null};});}
+function confirmIdChange(plan){if(!plan.changed.length)return true;return confirm('Voting IDs will change for '+plan.changed.length+' existing member'+(plan.changed.length===1?'':'s')+':\n'+plan.changed.slice(0,8).join('\n')+(plan.changed.length>8?'\n\u2026':'')+'\n\nVotes already sent online under the old IDs will no longer match. Continue?');}
+function setPasteMode(m){pasteMode=m;pasteLast=null;const b=$('applyBtn');if(b)b.textContent=m==='add'?'Add these names':'Apply roster';pasteRender();}
+function pasteRender(){const box=$('pastePrev');if(!box)return;const text=$('pasteArea').value,key=pasteMode+'|'+roster.length+'|'+text;if(key===pasteLast)return;pasteLast=key;
   if(!text.trim()){box.classList.add('hidden');box.innerHTML='';return;}
-  const list=parsePaste(text),skipped=[];text.split(/\r?\n/).forEach(line=>{const l=line.trim();if(!l)return;let parts=l.split(/\t|,|\s{2,}/);if(parts.length<2)parts=l.split(/\s+/);const f=(parts[0]||'').trim(),la=(parts[1]||'').trim();if(parts.length<2)skipped.push(l+'  (needs a first and a last name)');});
-  const cnt={};list.forEach(m=>{const k=fkey(m.id);cnt[k]=(cnt[k]||0)+1;});
-  const multi=text.split(/\r?\n/).filter(l=>{l=l.trim();if(!l)return false;let p=l.split(/\t|,|\s{2,}/);if(p.length<2)p=l.split(/\s+/);return p.length>2;}).length;
-  box.innerHTML='<div class="pp-head"><b>'+list.length+' member'+(list.length===1?'':'s')+'</b> will be added'+(skipped.length?' · <span class="pp-warn">'+skipped.length+' line'+(skipped.length===1?'':'s')+' skipped</span>':'')+(multi?' · <span class="pp-warn">'+multi+' line'+(multi===1?' has':'s have')+' extra columns that are ignored</span>':'')+'</div>'
-   +'<div class="pp-scroll"><table class="pp"><thead><tr><th class="n">#</th><th>First name</th><th>Last name</th><th>Voting ID</th></tr></thead><tbody>'
-   +list.map((m,i)=>'<tr class="'+(cnt[fkey(m.id)]>1?'dup':'')+'"><td class="n">'+(i+1)+'</td><td>'+esc(m.first)+'</td><td>'+esc(m.last)+'</td><td class="id">'+esc(m.id)+'</td></tr>').join('')
-   +'</tbody></table>'+(skipped.length?'<div class="pp-skip">Skipped: '+skipped.map(esc).join(' · ')+'</div>':'')+'</div>';
+  const list=parsePaste(text),skipped=[];let multi=0;
+  text.split(/\r?\n/).forEach(line=>{const l=line.trim();if(!l)return;let p=l.split(/\t|,|\s{2,}/);if(p.length<2)p=l.split(/\s+/);if(p.length<2)skipped.push(l+'  (needs a first and a last name)');else if(p.length>2)multi++;});
+  const have=new Map(roster.map(m=>[keyFN(m),m])),rows=pasteRowsFor(list),plan=planRoster(rows),cur=roster.length;
+  const idFor=(m,i)=>{const old=have.get(keyFN(m));if(pasteMode==='add')return old?old.id:plan.list[cur+list.slice(0,i).filter(x=>!have.has(keyFN(x))).length].id;return plan.list[i].id;};
+  const nNew=list.filter(m=>!have.has(keyFN(m))).length,nOld=list.length-nNew;let head;
+  if(pasteMode==='add')head='<b>'+nNew+' new member'+(nNew===1?'':'s')+'</b> will be added'+(nOld?' \u00b7 '+nOld+' already on the roster (skipped)':'');
+  else{const inList=new Set(list.map(keyFN)),removed=roster.filter(m=>!inList.has(keyFN(m))).length;head='<b>'+list.length+' member'+(list.length===1?'':'s')+'</b> after replacing \u00b7 '+nNew+' new \u00b7 '+nOld+' kept'+(removed?' \u00b7 <span class="pp-warn">'+removed+' removed</span>':'');}
+  if(skipped.length)head+=' \u00b7 <span class="pp-warn">'+skipped.length+' line'+(skipped.length===1?'':'s')+' skipped</span>';
+  if(multi)head+=' \u00b7 <span class="pp-warn">'+multi+' line'+(multi===1?' has':'s have')+' extra columns that are ignored</span>';
+  if(plan.changed.length)head+=' \u00b7 <span class="pp-warn">IDs change for '+plan.changed.length+' existing member'+(plan.changed.length===1?'':'s')+'</span>';
+  const cnt={};list.forEach((m,i)=>{const k=fkey(idFor(m,i));cnt[k]=(cnt[k]||0)+1;});
+  box.innerHTML='<div class="pp-head">'+head+'</div><div class="pp-scroll"><table class="pp"><thead><tr><th class="n">#</th><th>First name</th><th>Last name</th><th>Voting ID</th><th>Status</th></tr></thead><tbody>'
+   +list.map((m,i)=>{const id=idFor(m,i),isOld=have.has(keyFN(m));return '<tr class="'+(cnt[fkey(id)]>1?'dup':'')+'"><td class="n">'+(i+1)+'</td><td>'+esc(m.first)+'</td><td>'+esc(m.last)+'</td><td class="id">'+esc(id)+'</td><td><span class="st '+(isOld?'old':'new')+'">'+(isOld?(pasteMode==='add'?'Already on roster':'Kept'):'New')+'</span></td></tr>';}).join('')
+   +'</tbody></table>'+(skipped.length?'<div class="pp-skip">Skipped: '+skipped.map(esc).join(' \u00b7 ')+'</div>':'')+'</div>';
   box.classList.remove('hidden');}
-document.addEventListener('DOMContentLoaded',()=>{const a=$('pasteArea');if(a)a.addEventListener('input',pasteRender);});
-function applyPaste(){const text=$('pasteArea').value;if(!text.trim())return;const old=roster.map(m=>({f:norm(m.first),l:norm(m.last),p:!!attendance[norm(m.id)],v:manualVotes[norm(m.id)]||null}));roster=parsePaste(text);attendance={};manualVotes={};roster.forEach(m=>{const match=old.find(o=>o.f===norm(m.first)&&o.l===norm(m.last));attendance[norm(m.id)]=match?match.p:false;if(match&&match.v)manualVotes[norm(m.id)]=match.v;});editingRoster=false;$('pasteArea').value='';save();render();}
+function applyPaste(){const text=$('pasteArea').value;if(!text.trim())return;const list=parsePaste(text);if(!list.length){showToast('No names found. Use two columns: first name, last name.');return;}
+  if(pasteMode==='add'){const have=new Set(roster.map(keyFN));if(!list.some(m=>!have.has(keyFN(m)))){showToast('Everyone pasted is already on the roster');return;}}
+  const rows=pasteRowsFor(list),plan=planRoster(rows);if(!confirmIdChange(plan))return;
+  const added=pasteMode==='add'?rows.length-roster.length:rows.length;rebuildRoster(rows);
+  editingRoster=false;pasteOpen=false;$('pasteArea').value='';pasteLast=null;pasteRender();render();showToast(pasteMode==='add'?added+' member'+(added===1?'':'s')+' added':'Roster applied ('+added+' members)');}
+// ---------- Editable roster table ----------
+function edValid(){const v=[];edRows.forEach((r,i)=>{if(r.first.trim()&&r.last.trim())v.push(i);});return v;}
+function edIds(){const v=edValid(),plan=planRoster(v.map(i=>({first:edRows[i].first.trim(),last:edRows[i].last.trim(),orig:edRows[i].orig})));
+  const cnt={};plan.list.forEach(m=>{const k=fkey(m.id);cnt[k]=(cnt[k]||0)+1;});
+  edRows.forEach((r,i)=>{const c=$('edId'+i);if(!c)return;const vi=v.indexOf(i);c.textContent=vi<0?'\u2014':plan.list[vi].id;c.className='id'+(vi>=0&&cnt[fkey(plan.list[vi].id)]>1?' dupid':'');});
+  const partial=edRows.filter(r=>(r.first.trim()?1:0)+(r.last.trim()?1:0)===1).length;
+  $('edInfo').innerHTML=v.length+' member'+(v.length===1?'':'s')+(partial?' \u00b7 <span class="pp-warn">'+partial+' row'+(partial===1?' needs':'s need')+' both names</span>':'')+(plan.changed.length?' \u00b7 <span class="pp-warn">IDs change for '+plan.changed.length+' existing member'+(plan.changed.length===1?'':'s')+'</span>':'');}
+function renderEd(focusRow,focusField){$('edBody').innerHTML=edRows.map((r,i)=>'<tr data-i="'+i+'"><td class="n">'+(i+1)+'</td><td><input class="ed-in" data-f="first" value="'+esc(r.first)+'" autocomplete="off" spellcheck="false"></td><td><input class="ed-in" data-f="last" value="'+esc(r.last)+'" autocomplete="off" spellcheck="false"></td><td id="edId'+i+'" class="id"></td><td><button class="ed-x" data-del="'+i+'" title="Remove this member" tabindex="-1">\u2715</button></td></tr>').join('');edIds();
+  if(focusRow!=null){const el=document.querySelector('#edBody tr[data-i="'+focusRow+'"] [data-f="'+(focusField||'first')+'"]');if(el)el.focus();}}
+function openEd(){edRows=rowsFromRoster();if(!edRows.length)edRows=[{first:'',last:'',orig:null}];edDirty=false;pasteOpen=false;editingRoster=true;renderEd();render();}
+function closeEd(){if(edDirty&&!confirm('Discard your unsaved roster changes?'))return;editingRoster=false;pasteOpen=false;edDirty=false;render();}
+function editRoster(){if(editingRoster)closeEd();else openEd();}
+function edAdd(){edRows.push({first:'',last:'',orig:null});edDirty=true;renderEd(edRows.length-1,'first');const sc=document.querySelector('#rosterEd .pp-scroll');if(sc)sc.scrollTop=sc.scrollHeight;}
+function edTogglePaste(){pasteOpen=!pasteOpen;render();if(pasteOpen)$('pasteArea').focus();}
+function edSave(){const bad=edRows.findIndex(r=>(r.first.trim()?1:0)+(r.last.trim()?1:0)===1);
+  if(bad>=0){showToast('Row '+(bad+1)+' needs both a first and a last name');const r=edRows[bad];renderEd(bad,r.first.trim()?'last':'first');return;}
+  const v=edValid();if(!v.length&&roster.length&&!confirm('Remove everyone from the roster?'))return;
+  const rows=v.map(i=>({first:edRows[i].first.trim(),last:edRows[i].last.trim(),orig:edRows[i].orig})),plan=planRoster(rows);if(!confirmIdChange(plan))return;
+  rebuildRoster(rows);editingRoster=false;pasteOpen=false;edDirty=false;render();showToast('Roster saved ('+rows.length+' members)');}
+function edReorig(filled){const used=new Set(edRows.filter((r,i)=>!filled.has(i)&&r.orig).map(r=>r.orig));
+  filled.forEach(i=>{const r=edRows[i],o=roster.find(x=>!used.has(norm(x.id))&&norm(x.first)===norm(r.first)&&norm(x.last)===norm(r.last));r.orig=o?norm(o.id):null;if(o)used.add(norm(o.id));});}
+document.addEventListener('DOMContentLoaded',()=>{const a=$('pasteArea');if(a)a.addEventListener('input',pasteRender);
+  const tb=$('edBody');if(!tb)return;
+  tb.addEventListener('input',e=>{const el=e.target.closest('.ed-in');if(!el)return;const i=+el.closest('tr').dataset.i;edRows[i][el.dataset.f]=el.value;edDirty=true;edIds();});
+  tb.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;edRows.splice(+b.dataset.del,1);if(!edRows.length)edRows=[{first:'',last:'',orig:null}];edDirty=true;renderEd();});
+  tb.addEventListener('keydown',e=>{const el=e.target.closest('.ed-in');if(!el||e.key!=='Enter')return;e.preventDefault();const i=+el.closest('tr').dataset.i;
+    if(el.dataset.f==='first'){renderFocus(i,'last');return;}if(i===edRows.length-1){edRows.push({first:'',last:'',orig:null});edDirty=true;renderEd(i+1,'first');}else renderFocus(i+1,'first');});
+  tb.addEventListener('paste',e=>{const el=e.target.closest('.ed-in');if(!el)return;const text=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\r\n]/.test(text.replace(/[\r\n]+$/,'')))return;
+    e.preventDefault();let i=+el.closest('tr').dataset.i;const field=el.dataset.f,filled=new Set();
+    text.split(/\r?\n/).forEach(line=>{if(!line.trim())return;let p=line.split(/\t|,|\s{2,}/).map(x=>x.trim());if(p.length<2&&/\S\s\S/.test(line.trim())&&field==='first'&&false)p=line.trim().split(/\s+/);
+      if(p.length>=2&&/^first/i.test(p[0])&&/^last/i.test(p[1]))return;
+      while(i>=edRows.length)edRows.push({first:'',last:'',orig:null});
+      if(p.length>=2){edRows[i].first=p[0];edRows[i].last=p[1];}else edRows[i][field]=p[0];
+      filled.add(i);i++;});
+    edReorig(filled);edDirty=true;renderEd(i-1,'last');});});
+function renderFocus(i,f){const el=document.querySelector('#edBody tr[data-i="'+i+'"] [data-f="'+f+'"]');if(el){el.focus();el.select();}}
 function clearRoster(){
   if(!roster.length&&!$('pasteArea').value.trim())return;
   if(!confirm('Clear the entire roster, attendance, and manual votes?\n\nThis cannot be undone.'))return;
   roster=[];attendance={};manualVotes={};editingRoster=false;$('pasteArea').value='';save();render();
   showToast('Roster cleared');
 }
-function editRoster(){editingRoster=!editingRoster;if(editingRoster)$('pasteArea').value=roster.map(m=>m.first+'\t'+m.last).join('\n');render();}
 function renameMember(id,first,last){const key=norm(id),m=roster.find(x=>norm(x.id)===key);if(!m||!first||!last)return;roster.forEach(x=>{x._present=!!attendance[norm(x.id)];x._manual=manualVotes[norm(x.id)]||null;});m.first=first.trim();m.last=last.trim();roster=assignIds(roster);attendance={};manualVotes={};roster.forEach(x=>{attendance[norm(x.id)]=!!x._present;if(x._manual)manualVotes[norm(x.id)]=x._manual;delete x._present;delete x._manual;});save();render();}
 function editMember(id){const m=roster.find(x=>norm(x.id)===norm(id));if(!m)return;const first=prompt('First name',m.first);if(first===null)return;const last=prompt('Last name',m.last);if(last===null)return;if(!first.trim()||!last.trim()){alert('First and last name cannot be empty.');return;}renameMember(id,first,last);}
 window.addEventListener('message',e=>{const d=e.data;if(!d||!d.mvcmd||e.source!==displayWin||!inControl())return;if(d.act==='manual')setManual(d.id,d.kind);else if(d.act==='att')setAtt(d.id,d.val);else if(d.act==='rename')renameMember(d.id,d.first,d.last);});
@@ -558,7 +624,7 @@ function render(){pasteRender();const s=compute(),st=s.stats,m=s.motion,res=s.re
   $('sPresent').textContent=st.present;$('sQuorumReq').textContent=st.quorum_required;$('sQuorum').textContent=st.quorum?'YES':'NO';$('sQuorum').className='stat-num '+(st.quorum?'good':'bad');$('sRoster').textContent=st.roster;$('presentCount').textContent=st.present+' / '+st.roster+' present';
   $('tFor').textContent=st.for;$('tAgainst').textContent=st.against;$('tAbstain').textContent=st.abstain;$('tPending').textContent=st.pending;$('tProxy').textContent=st.proxies;$('result').className='result '+res.status;$('resultLabel').textContent=res.label;$('resultSub').textContent=sub(res.status,st);
   $('members').innerHTML=s.members.map(x=>{const k=esc(x.id),mv=manualVotes[norm(x.id)]||'';return `<div class="mtile ${x.vote} ${(!x.present&&x.vote!=='absent')?'absent-voted':''}" title="${esc(x.first)} ${esc(x.last)}"><div class="mt-top"><label class="check"><input type="checkbox" data-att="${k}" ${x.present?'checked':''}></label><span class="vote-tag ${x.vote}">${vlabel(x.vote)}</span><span class="edit-btn" title="Edit name" data-edit="${k}">✎</span></div><div class="mt-name">${esc(x.last)}</div><div class="mt-first">${esc(x.first)}${x.manual?' <span class="proxy-name">· manual</span>':''}</div><div class="mt-id" title="The ID this member types into the voting page"><span class="idlab">Voting ID</span><span class="idval ${x.duplicate?'dup':''}">${esc(x.id)}</span></div>${x.proxy&&x.proxyName?'<div class="mt-proxy">Proxy: '+esc(x.proxyName)+'</div>':''}<div class="mt-btns"><button class="mv ${mv==='for'?'on for':''}" title="Vote For on behalf" data-mv="for" data-id="${k}">F</button><button class="mv ${mv==='against'?'on against':''}" title="Vote Against on behalf" data-mv="against" data-id="${k}">A</button>${abstainOn?`<button class="mv ${mv==='abstain'?'on abstain':''}" title="Abstain on behalf" data-mv="abstain" data-id="${k}">AB</button>`:''}</div></div>`;}).join('')||'<div class="empty">No roster loaded. Click Edit roster to paste the first and last names from Excel.</div>';
-  fitTiles();$('pasteBox').classList.toggle('hidden',!editingRoster&&roster.length>0);$('editRosterBtn').textContent=editingRoster?'Done editing':'Edit roster';
+  fitTiles();$('pasteBox').classList.toggle('hidden',!(pasteOpen||roster.length===0));$('rosterEd').classList.toggle('hidden',!editingRoster);$('editRosterBtn').textContent=editingRoster?'Close editor':'Edit roster';
   const ub=$('unmatchedBox');if(s.unmatched.length){ub.classList.remove('hidden');ub.innerHTML='<h3>Unmatched responses</h3>'+s.unmatched.map(u=>`<div>${esc(u.f)}${u.g?' / '+esc(u.g):''} — ${esc(u.vote)}</div>`).join('');}else{ub.classList.add('hidden');}pushDisplay(s);}
 function setAtt(id,p){attendance[norm(id)]=p;save();render();}
 function allPresent(p){roster.forEach(m=>attendance[norm(m.id)]=p);save();render();}
