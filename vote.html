@@ -20,6 +20,9 @@ input{width:100%;font-size:17px;padding:11px 12px;border:1px solid #c7ced8;borde
 input:focus{outline:2px solid rgba(22,92,125,.35);border-color:var(--teal)}
 .who{font-size:14px;margin-top:6px;min-height:20px}.who.ok{color:#157a4b;font-weight:700}.who.warn{color:#8a6100}
 .hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.combo{position:relative}.combo input{padding-right:46px}.cbtn{position:absolute;right:4px;top:4px;bottom:4px;width:38px;border:0;border-radius:8px;background:#eef1f5;color:var(--teal);font-size:16px;cursor:pointer;padding:0}.cbtn:active{background:#dfe5ec}
+.clist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;margin:0;padding:4px;list-style:none;background:#fff;border:1px solid #c7ced8;border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.18);max-height:min(300px,45vh);overflow:auto}.clist[hidden]{display:none}
+.clist li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 10px;border-radius:7px;cursor:pointer;font-size:16px}.clist li b{font-weight:800;color:var(--ink)}.clist li span{font-size:13px;color:var(--muted);text-align:right}.clist li.act,.clist li:hover{background:#e8f3f8}.clist li.msg{cursor:default;color:var(--muted);font-size:14px;justify-content:flex-start}.clist li.msg:hover{background:none}
 .final{font-size:13px;font-weight:700;color:#8a6100;background:#fff8e6;border:1px solid #e0c36a;border-radius:8px;padding:8px 10px;margin-top:12px}
 .btns{display:grid;gap:10px;margin-top:16px}
 .vb{font-size:20px;font-weight:800;padding:16px;border-radius:12px;border:2px solid;cursor:pointer;background:#fff;font-family:inherit}
@@ -32,8 +35,8 @@ input:focus{outline:2px solid rgba(22,92,125,.35);border-color:var(--teal)}
 <div class="head"><h1>Motion Vote</h1><img class="logo" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGRhdGEtbmFtZT0iTGF5ZXIgMSIgaWQ9IkxheWVyXzEiIHZpZXdCb3g9IjAgMCA0NzguNjkgMTEzLjUxIj4KICA8ZGVmcz4KICAgIDxzdHlsZT4KICAgICAgLmNscy0xIHsKICAgICAgICBmaWxsOiAjMTY1YzdkOwogICAgICB9CiAgICA8L3N0eWxlPgogIDwvZGVmcz4KICA8Zz4KICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTY0Ljk5LDIzLjM1SDI3LjUxYy04LjMzLDAtMTUuMDgsNi43NS0xNS4wOCwxNS4wOHYzNi42OGMwLDguMzMsNi43NSwxNS4wOCwxNS4wOCwxNS4wOGgzNy40OGM4LjMzLDAsMTUuMDgtNi43NSwxNS4wOC0xNS4wOHYtMzYuNjhjMC04LjMzLTYuNzUtMTUuMDgtMTUuMDgtMTUuMDhaTTQ2LjM3LDc1LjYzYy0xMS4zNiwwLTIwLjMtNi4zMi0yMC4zLTE5LjQyLDAtMTAuNDcsNi41Ny0xOC4yOCwyMC44NS0xOC4yOCwxNi4wNiwwLDE4LjQzLDEwLjQyLDE4Ljk3LDEyLjM1aC03LjAyYy0uNC0xLjI0LTMuMTYtNi4zMi0xMS41Ni02LjMyLTkuOTMsMC0xNC4wOCw1LjU4LTE0LjA4LDEzLjA0LDAsOC4yNSw1Ljk4LDEyLjYsMTMuNjgsMTIuNiw4LjIsMCwxMS44MS00Ljg5LDEyLjUtNy42Nmg3LjAyYy0uNjksNC0zLjU2LDEzLjY5LTIwLjA2LDEzLjY5WiIvPgogICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMTQyLjc5LDIzLjM1aC0zNy40OGMtOC4zMywwLTE1LjA4LDYuNzUtMTUuMDgsMTUuMDh2MzYuNjhjMCw4LjMzLDYuNzUsMTUuMDgsMTUuMDgsMTUuMDhoMzcuNDhjOC4zMywwLDE1LjA4LTYuNzUsMTUuMDgtMTUuMDh2LTM2LjY4YzAtOC4zMy02Ljc1LTE1LjA4LTE1LjA4LTE1LjA4Wk0xMjUuMiw3NS42M2MtMTUuNDEsMC0xOS4xNy03LjYxLTIwLjAxLTEwLjMzbDYuNzctMi4xMmMxLjI4LDIuNjIsMy45NSw2LjQyLDEzLjQ0LDYuNDIsNS43MywwLDEwLjQ3LTEuODgsMTAuNDctNC45OSwwLTIuMzItMi42Ny0zLjg1LTcuODEtNC41bC04LjYtMS4xOWMtOC4zLTEuMTQtMTIuOTQtNC43NC0xMi45NC0xMC4yMywwLTEwLjc3LDEzLjk4LTEwLjc3LDE2Ljc1LTEwLjc3LDE1LjQ2LDAsMTguMTMsNy4xNiwxOS4wMiw5LjYzbC02LjYyLDIuMTdjLTEuMTQtMy4yMS00LjA1LTUuOTgtMTIuNi01Ljk4LTQuNzQsMC05LjU0LDEuMTktOS41NCw0LjUsMCwxLjUzLjg5LDMuMTYsOC4wNSw0LjA1bDguNSwxLjI4YzguMDUsMS4yNCwxMi44LDQuMzUsMTIuOCwxMC4zOCwwLDguNS04LjEsMTEuNjYtMTcuNjksMTEuNjZaIi8+CiAgICA8Zz4KICAgICAgPHBvbHlnb24gY2xhc3M9ImNscy0xIiBwb2ludHM9IjE5NC4zOCA2MC40MyAyMDkuNCA2MC40MyAyMDEuODkgNDQuNDMgMTk0LjM4IDYwLjQzIi8+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTIyMC41OCwyMy4zNWgtMzcuNDhjLTguMzMsMC0xNS4wOCw2Ljc1LTE1LjA4LDE1LjA4djM2LjY4YzAsOC4zMyw2Ljc1LDE1LjA4LDE1LjA4LDE1LjA4aDM3LjQ4YzguMzMsMCwxNS4wOC02Ljc1LDE1LjA4LTE1LjA4di0zNi42OGMwLTguMzMtNi43NS0xNS4wOC0xNS4wOC0xNS4wOFpNMjE1LjkyLDc0LjcxbC0zLjc2LTguMjVoLTIwLjdsLTMuOCw4LjI1aC03LjQ2bDE3LjY5LTM1LjkyaDhsMTcuNDQsMzUuOTJoLTcuNDFaIi8+CiAgICA8L2c+CiAgICA8Zz4KICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMjc0LjcyLDM0LjMzYy0uMzMsMS45MS0xLjcsNi41My05LjU2LDYuNTMtNS40MiwwLTkuNjgtMy4wMi05LjY4LTkuMjYsMC00Ljk5LDMuMTMtOC43Miw5Ljk0LTguNzIsNy42NiwwLDguNzksNC45Nyw5LjA1LDUuODloLTMuMzVjLS4xOS0uNTktMS41MS0zLjAyLTUuNTEtMy4wMi00Ljc0LDAtNi43MSwyLjY2LTYuNzEsNi4yMiwwLDMuOTMsMi44NSw2LjAxLDYuNTMsNi4wMSwzLjkxLDAsNS42My0yLjMzLDUuOTYtMy42NWgzLjM0WiIvPgogICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0yODMuNDQsMjMuM2gzLjgybDguMzIsMTcuMTNoLTMuNTNsLTEuNzktMy45M2gtOS44N2wtMS44MSwzLjkzaC0zLjU2bDguNDMtMTcuMTNaTTI4OC45MywzMy42MmwtMy41OC03LjYzLTMuNTgsNy42M2g3LjE2WiIvPgogICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0yOTcuNjQsMjMuM2gzLjUzbDExLjQ1LDEyLjM3di0xMi4zN2gzLjJ2MTcuMTNoLTMuMDZsLTExLjkyLTEyLjgydjEyLjgyaC0zLjJ2LTE3LjEzWiIvPgogICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0zMjYuMzIsMjMuM2gzLjgybDguMzIsMTcuMTNoLTMuNTNsLTEuNzktMy45M2gtOS44N2wtMS44MSwzLjkzaC0zLjU2bDguNDMtMTcuMTNaTTMzMS44MSwzMy42MmwtMy41OC03LjYzLTMuNTgsNy42M2g3LjE2WiIvPgogICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0zNDAuNTIsMjMuM2g4LjI1YzUuNDIsMCw5Ljc1LDIuMjksOS43NSw4LjQ2LDAsNS44NC0zLjk2LDguNjctOS42MSw4LjY3aC04LjM5di0xNy4xM1pNMzQ3LjI2LDM3LjU1YzUuNywwLDcuOTItMS43NCw3LjkyLTUuNzVzLTIuMzEtNS42My03LjkyLTUuNjNoLTMuMzl2MTEuMzhoMy4zOVoiLz4KICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMzYxLjU0LDIzLjNoMy4zNXYxNy4xM2gtMy4zNXYtMTcuMTNaIi8+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTM3NS40MywyMy4zaDMuODJsOC4zMiwxNy4xM2gtMy41M2wtMS43OS0zLjkzaC05Ljg3bC0xLjgxLDMuOTNoLTMuNTZsOC40My0xNy4xM1pNMzgwLjkyLDMzLjYybC0zLjU4LTcuNjMtMy41OCw3LjYzaDcuMTZaIi8+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTM4OS42MywyMy4zaDMuNTNsMTEuNDUsMTIuMzd2LTEyLjM3aDMuMnYxNy4xM2gtMy4wNmwtMTEuOTItMTIuODJ2MTIuODJoLTMuMnYtMTcuMTNaIi8+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTI3MC4wNSw1My40Yy0uNTQtMS41My0xLjkzLTIuODUtNi4wMS0yLjg1LTIuMjYsMC00LjU1LjU3LTQuNTUsMi4xNCwwLC43My40MiwxLjUxLDMuODQsMS45M2w0LjA1LjYxYzMuODQuNTksNi4xLDIuMDcsNi4xLDQuOTUsMCw0LjA1LTMuODYsNS41Ni04LjQzLDUuNTYtNy4zNSwwLTkuMTQtMy42My05LjU0LTQuOTJsMy4yMy0xLjAxYy42MSwxLjI1LDEuODgsMy4wNiw2LjQxLDMuMDYsMi43MywwLDQuOTktLjksNC45OS0yLjM4LDAtMS4xMS0xLjI3LTEuODQtMy43Mi0yLjE0bC00LjEtLjU3Yy0zLjk2LS41NC02LjE3LTIuMjYtNi4xNy00Ljg4LDAtNS4xNCw2LjY3LTUuMTQsNy45OS01LjE0LDcuMzcsMCw4LjY1LDMuNDIsOS4wNyw0LjU5bC0zLjE2LDEuMDRaIi8+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTI4Mi40Myw1MS4wNmgtNy42NnYtMi44N2gxOC42NnYyLjg3aC03LjY2djE0LjI1aC0zLjM1di0xNC4yNVoiLz4KICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMjk5LjY0LDQ4LjE5aDMuODJsOC4zMiwxNy4xM2gtMy41M2wtMS43OS0zLjkzaC05Ljg3bC0xLjgxLDMuOTNoLTMuNTZsOC40My0xNy4xM1pNMzA1LjEzLDU4LjUxbC0zLjU4LTcuNjMtMy41OCw3LjYzaDcuMTZaIi8+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTMxMy44NCw0OC4xOWgzLjUzbDExLjQ1LDEyLjM3di0xMi4zN2gzLjJ2MTcuMTNoLTMuMDZsLTExLjkyLTEyLjgydjEyLjgyaC0zLjJ2LTE3LjEzWiIvPgogICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0zMzUuOTMsNDguMTloOC4yNWM1LjQyLDAsOS43NSwyLjI5LDkuNzUsOC40NiwwLDUuODQtMy45Niw4LjY3LTkuNjEsOC42N2gtOC4zOXYtMTcuMTNaTTM0Mi42Nyw2Mi40NGM1LjcsMCw3LjkyLTEuNzQsNy45Mi01Ljc1cy0yLjMxLTUuNjMtNy45Mi01LjYzaC0zLjM5djExLjM4aDMuMzlaIi8+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTM2Mi40MSw0OC4xOWgzLjgybDguMzIsMTcuMTNoLTMuNTNsLTEuNzktMy45M2gtOS44N2wtMS44MSwzLjkzaC0zLjU2bDguNDMtMTcuMTNaTTM2Ny45LDU4LjUxbC0zLjU4LTcuNjMtMy41OCw3LjYzaDcuMTZaIi8+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTM3Ni42MSw0OC4xOWgxMC4yOWM0LjA1LDAsNi45Ny45Miw2Ljk3LDUuMTEsMCwzLjE2LTIuMjYsNC45LTQuNzgsNS4wNGw1LjI1LDYuOTdoLTQuMTJsLTQuOTctNi43NGgtNS4zdjYuNzRoLTMuMzV2LTE3LjEzWk0zODYuNDEsNTUuOGMyLjczLDAsNC4xMi0uNCw0LjEyLTIuNDNzLTEuMzktMi40LTQuMTItMi40aC02LjQ1djQuODNoNi40NVoiLz4KICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMzk3LjEzLDQ4LjE5aDguMjVjNS40MiwwLDkuNzUsMi4yOSw5Ljc1LDguNDYsMCw1Ljg0LTMuOTYsOC42Ny05LjYxLDguNjdoLTguMzl2LTE3LjEzWk00MDMuODcsNjIuNDRjNS43LDAsNy45Mi0xLjc0LDcuOTItNS43NXMtMi4zMS01LjYzLTcuOTItNS42M2gtMy4zOXYxMS4zOGgzLjM5WiIvPgogICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik00MzEuMjEsNTMuNGMtLjU0LTEuNTMtMS45My0yLjg1LTYuMDEtMi44NS0yLjI2LDAtNC41NS41Ny00LjU1LDIuMTQsMCwuNzMuNDIsMS41MSwzLjg0LDEuOTNsNC4wNS42MWMzLjg0LjU5LDYuMSwyLjA3LDYuMSw0Ljk1LDAsNC4wNS0zLjg2LDUuNTYtOC40Myw1LjU2LTcuMzUsMC05LjE0LTMuNjMtOS41NC00LjkybDMuMjMtMS4wMWMuNjEsMS4yNSwxLjg4LDMuMDYsNi40MSwzLjA2LDIuNzMsMCw0Ljk5LS45LDQuOTktMi4zOCwwLTEuMTEtMS4yNy0xLjg0LTMuNzItMi4xNGwtNC4xLS41N2MtMy45Ni0uNTQtNi4xNy0yLjI2LTYuMTctNC44OCwwLTUuMTQsNi42Ny01LjE0LDcuOTktNS4xNCw3LjM3LDAsOC42NSwzLjQyLDkuMDcsNC41OWwtMy4xNiwxLjA0WiIvPgogICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0yNjMuMzIsNzMuMDhoMy44Mmw4LjMyLDE3LjEzaC0zLjUzbC0xLjc5LTMuOTNoLTkuODdsLTEuODEsMy45M2gtMy41Nmw4LjQzLTE3LjEzWk0yNjguOCw4My40bC0zLjU4LTcuNjMtMy41OCw3LjYzaDcuMTZaIi8+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTI5MC40OCw3OC4yOGMtLjU0LTEuNTMtMS45My0yLjg1LTYuMDEtMi44NS0yLjI2LDAtNC41NS41Ny00LjU1LDIuMTQsMCwuNzMuNDIsMS41MSwzLjg0LDEuOTNsNC4wNS42MWMzLjg0LjU5LDYuMSwyLjA3LDYuMSw0Ljk1LDAsNC4wNS0zLjg2LDUuNTYtOC40Myw1LjU2LTcuMzUsMC05LjE0LTMuNjMtOS41NC00LjkybDMuMjMtMS4wMWMuNjEsMS4yNSwxLjg4LDMuMDYsNi40MSwzLjA2LDIuNzMsMCw0Ljk5LS45LDQuOTktMi4zOCwwLTEuMTEtMS4yNy0xLjg0LTMuNzItMi4xNGwtNC4xLS41N2MtMy45Ni0uNTQtNi4xNy0yLjI2LTYuMTctNC44OCwwLTUuMTQsNi42Ny01LjE0LDcuOTktNS4xNCw3LjM3LDAsOC42NSwzLjQyLDkuMDcsNC41OWwtMy4xNiwxLjA0WiIvPgogICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0zMTAuMjMsNzguMjhjLS41NC0xLjUzLTEuOTMtMi44NS02LjAxLTIuODUtMi4yNiwwLTQuNTUuNTctNC41NSwyLjE0LDAsLjczLjQyLDEuNTEsMy44NCwxLjkzbDQuMDUuNjFjMy44NC41OSw2LjEsMi4wNyw2LjEsNC45NSwwLDQuMDUtMy44Niw1LjU2LTguNDMsNS41Ni03LjM1LDAtOS4xNC0zLjYzLTkuNTQtNC45MmwzLjIzLTEuMDFjLjYxLDEuMjUsMS44OCwzLjA2LDYuNDEsMy4wNiwyLjczLDAsNC45OS0uOSw0Ljk5LTIuMzgsMC0xLjExLTEuMjctMS44NC0zLjcyLTIuMTRsLTQuMS0uNTdjLTMuOTYtLjU0LTYuMTctMi4yNi02LjE3LTQuODgsMC01LjE0LDYuNjctNS4xNCw3Ljk5LTUuMTQsNy4zNywwLDguNjUsMy40Miw5LjA3LDQuNTlsLTMuMTYsMS4wNFoiLz4KICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMzI1LjU2LDcyLjY1YzcuNTQsMCwxMC4yLDQuNDMsMTAuMiw5LjEyLDAsMy41Ni0yLjEsOC44Ni0xMC4yLDguODZzLTEwLjItNS4zLTEwLjItOC44NmMwLTQuNjksMi42Ni05LjEyLDEwLjItOS4xMlpNMzMyLjQxLDgxLjU4YzAtNC4xMi0yLjk0LTYuMDUtNi44Ni02LjA1cy02Ljg2LDEuOTMtNi44Niw2LjA1YzAsNC44NSwzLjY1LDYuMTcsNi44Niw2LjE3czYuODYtMS4zMiw2Ljg2LTYuMTdaIi8+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTM1Ni44Miw4NC4xYy0uMzMsMS45MS0xLjcsNi41My05LjU2LDYuNTMtNS40MiwwLTkuNjgtMy4wMi05LjY4LTkuMjYsMC00Ljk5LDMuMTMtOC43Miw5Ljk0LTguNzIsNy42NiwwLDguNzksNC45Nyw5LjA1LDUuODloLTMuMzVjLS4xOS0uNTktMS41MS0zLjAyLTUuNTEtMy4wMi00Ljc0LDAtNi43MSwyLjY2LTYuNzEsNi4yMiwwLDMuOTMsMi44NSw2LjAxLDYuNTMsNi4wMSwzLjkxLDAsNS42My0yLjMzLDUuOTYtMy42NWgzLjM0WiIvPgogICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0zNTkuNjksNzMuMDhoMy4zNXYxNy4xM2gtMy4zNXYtMTcuMTNaIi8+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTM3My41OCw3My4wOGgzLjgybDguMzIsMTcuMTNoLTMuNTNsLTEuNzktMy45M2gtOS44N2wtMS44MSwzLjkzaC0zLjU2bDguNDMtMTcuMTNaTTM3OS4wNyw4My40bC0zLjU4LTcuNjMtMy41OCw3LjYzaDcuMTZaIi8+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTM5MS4xOSw3NS45NWgtNy42NnYtMi44N2gxOC42NnYyLjg3aC03LjY2djE0LjI1aC0zLjM1di0xNC4yNVoiLz4KICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNDA0LjQ4LDczLjA4aDMuMzV2MTcuMTNoLTMuMzV2LTE3LjEzWiIvPgogICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik00MjAuOTksNzIuNjVjNy41NCwwLDEwLjIsNC40MywxMC4yLDkuMTIsMCwzLjU2LTIuMSw4Ljg2LTEwLjIsOC44NnMtMTAuMi01LjMtMTAuMi04Ljg2YzAtNC42OSwyLjY2LTkuMTIsMTAuMi05LjEyWk00MjcuODUsODEuNThjMC00LjEyLTIuOTQtNi4wNS02Ljg2LTYuMDVzLTYuODYsMS45My02Ljg2LDYuMDVjMCw0Ljg1LDMuNjUsNi4xNyw2Ljg2LDYuMTdzNi44Ni0xLjMyLDYuODYtNi4xN1oiLz4KICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNDM0LjA4LDczLjA4aDMuNTNsMTEuNDUsMTIuMzd2LTEyLjM3aDMuMnYxNy4xM2gtMy4wNmwtMTEuOTItMTIuODJ2MTIuODJoLTMuMnYtMTcuMTNaIi8+CiAgICA8L2c+CiAgPC9nPgogIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTQ1Ny4xOSw3NC4zNGgtMi4yMnYtMS4yNmg1Ljk5djEuMjZoLTIuMjJ2Ni4xN2gtMS41NXYtNi4xN1pNNDY5LjUxLDc0Ljg4aC0uMDRsLTIuMTEsNS42M2gtMS4xMmwtMi4xMS01LjYzaC0uMDR2NS42M2gtMS40OHYtNy40M2gyLjI0bDEuOTcsNS4xMSwxLjkzLTUuMTFoMi4yNHY3LjQzaC0xLjQ4di01LjYzWiIvPgo8L3N2Zz4=" alt="CSA Standards"></div>
 <div class="card"><span class="pill wait" id="pill">CONNECTING…</span><p class="mtitle" id="mtitle"></p><div class="mdesc" id="mdesc"></div></div>
 <div class="card" id="form">
-<label for="vid">Member's voting ID (last name, as shown on the screen)</label>
-<input id="vid" autocomplete="off" autocapitalize="words" placeholder="e.g. Smith"><div class="who" id="who"></div>
+<label for="vid">Member's voting ID (type it, or pick from the list)</label>
+<div class="combo" id="combo"><input id="vid" autocomplete="off" autocapitalize="words" placeholder="e.g. Smith" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="vlist"><button type="button" class="cbtn" id="vbtn" aria-label="Show the member list" tabindex="-1">&#9662;</button><ul class="clist" id="vlist" role="listbox" hidden></ul></div><div class="who" id="who"></div>
 <label for="prox">Proxy/Alternate - Enter your full name (Optional)</label>
 <input id="prox" autocomplete="off" autocapitalize="words" placeholder="Leave blank if the member is voting themselves"><div class="who" id="pwho"></div>
 <div class="final">The first vote for a member is final. It cannot be changed once submitted.</div>
@@ -59,6 +62,9 @@ const key=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLo
 const cid=String(new URLSearchParams(location.search).get('c')||'').trim().toLowerCase();
 let meta=null,roster=[],busy=false,rosterReady=false;
 const full=m=>m.first+' '+m.last;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const disp=m=>m.id||m.last||m.key;
+const localUsed=new Set();let localMotion='';
 function find(v){
   const k=key(v);if(!k)return null;
   let hit=roster.find(m=>m.key===k);if(hit)return hit;
@@ -80,9 +86,10 @@ function refresh(){
   $('abBtn').style.display=meta&&meta.abstainOn?'':'none';
   line($('who'),$('vid').value,'Voting for: ');line($('pwho'),$('prox').value,'Proxy: ');
   if(open&&!rosterReady){$('who').className='who';$('who').textContent='Loading the member list…';}
-  const already=open&&key($('vid').value)&&votedSet().has(votedKey());
+  const already=open&&key($('vid').value)&&(votedSet().has(votedKey())||usedKeys().has(idOf($('vid').value)));
   if(already){$('who').className='who warn';$('who').textContent='A vote has already been recorded for this member. It cannot be changed.';}
   document.querySelectorAll('.vb').forEach(b=>b.disabled=!(open&&rosterReady&&key($('vid').value)&&!busy&&!already));
+  if(listOpen)renderList();
 }
 if(cid){
 onSnapshot(doc(db,'committees',cid,'meta','current'),s=>{meta=s.exists()?s.data():{};refresh();},e=>{$('pill').className='pill closed';$('pill').textContent='CANNOT CONNECT';});
@@ -90,6 +97,58 @@ onSnapshot(doc(db,'committees',cid,'roster','list'),s=>{roster=s.exists()?(s.dat
 setTimeout(()=>{if(!rosterReady){rosterReady=true;refresh();}},6000);
 }
 $('vid').value=localStorage.getItem('mv_id')||'';
+// ---- Member list: a text box and a dropdown in one. Members who already have a vote recorded are hidden. ----
+function usedKeys(){
+  const mid=meta&&meta.motionId||'';
+  if(mid!==localMotion){localUsed.clear();localMotion=mid;}
+  const s=new Set(Array.isArray(meta&&meta.voted)?meta.voted:[]);
+  localUsed.forEach(k=>s.add(k));
+  const mine=votedSet(),pre=cid+'|'+mid+'|';
+  roster.forEach(m=>{if(mine.has(pre+m.key))s.add(m.key);});
+  return s;
+}
+let listOpen=false,actIdx=-1,shown=[];
+function matches(m,q){if(!q)return true;return [m.key,key(m.id||''),key(m.first),key(m.last),key(m.first+' '+m.last),key(m.last+' '+m.first)].some(x=>x&&x.includes(q));}
+function renderList(){
+  const ul=$('vlist'),q=key($('vid').value),used=usedKeys();
+  const open=!!(meta&&meta.open&&meta.motionId);
+  let rows=[];
+  if(!rosterReady)rows=['<li class="msg">Loading the member list…</li>'];
+  else if(!roster.length)rows=['<li class="msg">No member list yet. Type your ID instead.</li>'];
+  else{
+    shown=roster.filter(m=>!(open&&used.has(m.key))&&matches(m,q)).sort((a,b)=>disp(a).toLowerCase().localeCompare(disp(b).toLowerCase()));
+    if(actIdx>=shown.length)actIdx=shown.length-1;
+    if(shown.length)rows=shown.map((m,i)=>'<li role="option" data-k="'+esc(m.key)+'" class="'+(i===actIdx?'act':'')+'"><b>'+esc(disp(m))+'</b><span>'+esc(full(m))+'</span></li>');
+    else if(open&&roster.every(m=>used.has(m.key)))rows=['<li class="msg">Every member has already voted.</li>'];
+    else rows=['<li class="msg">No match in the list. Keep typing your ID.</li>'];
+  }
+  ul.innerHTML=rows.join('');
+  const a=ul.querySelector('li.act');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest'});
+}
+function openList(){listOpen=true;actIdx=-1;$('vlist').hidden=false;$('vid').setAttribute('aria-expanded','true');renderList();}
+function closeList(){listOpen=false;actIdx=-1;$('vlist').hidden=true;$('vid').setAttribute('aria-expanded','false');}
+function pick(k){
+  const m=roster.find(x=>x.key===k);if(!m)return;
+  $('vid').value=disp(m);closeList();
+  $('done').classList.remove('show');$('err').classList.remove('show');
+  refresh();$('vid').blur();
+}
+$('vid').addEventListener('focus',()=>{if(!listOpen)openList();});
+$('vid').addEventListener('input',()=>{if(!listOpen)openList();else{actIdx=-1;renderList();}});
+$('vid').addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!listOpen){openList();return;}
+    if(!shown.length)return;actIdx=e.key==='ArrowDown'?Math.min(shown.length-1,actIdx+1):Math.max(0,actIdx-1);renderList();}
+  else if(e.key==='Enter'&&listOpen&&actIdx>=0&&shown[actIdx]){e.preventDefault();pick(shown[actIdx].key);}
+  else if(e.key==='Escape'&&listOpen){closeList();}
+  else if(e.key==='Tab'){closeList();}
+});
+$('vbtn').addEventListener('mousedown',e=>e.preventDefault());
+$('vbtn').addEventListener('click',()=>{if(listOpen){closeList();}else{openList();$('vid').focus();}});
+$('vlist').addEventListener('mousedown',e=>e.preventDefault());
+$('vlist').addEventListener('click',e=>{const li=e.target.closest('li[data-k]');if(li)pick(li.dataset.k);});
+document.addEventListener('mousedown',e=>{if(listOpen&&!e.target.closest('#combo'))closeList();});
+document.addEventListener('touchstart',e=>{if(listOpen&&!e.target.closest('#combo'))closeList();},{passive:true});
+
 ['vid','prox'].forEach(i=>$(i).addEventListener('input',()=>{$('done').classList.remove('show');$('err').classList.remove('show');refresh();}));
 document.querySelectorAll('.vb').forEach(b=>b.addEventListener('click',async()=>{
   if(!key($('vid').value)||!meta||!meta.open||!rosterReady)return;
@@ -104,6 +163,7 @@ document.querySelectorAll('.vb').forEach(b=>b.addEventListener('click',async()=>
   try{
     await setDoc(doc(db,'committees',cid,'votes',meta.motionId+'_'+target),data);
     if(!proxTxt)localStorage.setItem('mv_id',$('vid').value.trim());
+    localUsed.add(target);
     const set=votedSet();set.add(votedKey());localStorage.setItem('mv_voted',JSON.stringify(Array.from(set).slice(-200)));
     $('doneT').textContent='Vote recorded: '+v.toUpperCase();
     $('doneS').textContent='For '+who+(proxName?', by proxy: '+proxName:'')+'. This vote is final and cannot be changed.';
