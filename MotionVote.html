@@ -186,7 +186,7 @@ Karen   Smith"></textarea><div class="paste-actions"><button class="btn primary 
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 19</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 21</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div><span class="lnk" onclick="closeSignIn()">Not now</span></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -258,7 +258,15 @@ function fbSync(){if(!fbUser||!fbCommitteeOk||!dbOk||!window.FBAPI)return;clearT
   if((motion.id||'')!==fbSubId){fbSubId=motion.id||'';if(fbUnsub){fbUnsub();fbUnsub=null;}fbVotes=[];if(fbSubId){fbUnsub=FBAPI.subscribeVotes(cid,fbSubId,list=>{fbVotes=list;render();},fbErr);}render();}
 }catch(e){fbErr(e);}},350);}
 function setChip(txt,cls){$('fileChip').textContent=txt;$('fileChip').className='chip '+cls;}
-function chipNow(){if(!fbUser)return setChip('Not signed in','bad');if(codeFail)return setChip('Signed in — voting code problem: '+codeFail,'bad');setChip(fbCommitteeOk?(dbOk?'Online: '+fbUser.email+' · '+cid:'Signed in · '+cid+' — not in control'):'Signed in — setting up your voting code…',fbCommitteeOk&&dbOk?'ok':'bad');$('cidNow').textContent=fbCommitteeOk?cid:'Not set';linkBtns();}
+// One place decides what the pill should say, so it can be re-checked at any time and can never
+// be left showing an old answer (for example a red "not in control" after control came back).
+function chipState(){if(!fbUser)return{txt:'Not signed in',cls:'bad'};
+  if(codeFail)return{txt:'Signed in — voting code problem: '+codeFail,cls:'bad'};
+  if(!fbCommitteeOk)return{txt:'Signed in — setting up your voting code…',cls:'bad'};
+  return{txt:dbOk?'Online: '+fbUser.email+' · '+cid:'Signed in · '+cid+' — not in control',cls:dbOk?'ok':'bad'};}
+function chipNow(){const st=chipState();setChip(st.txt,st.cls);const n=$('cidNow');if(n)n.textContent=fbCommitteeOk?cid:'Not set';linkBtns();}
+function chipTick(){const st=chipState();const el=$('fileChip');if(!el)return;if(el.textContent!==st.txt||el.className!=='chip '+st.cls)chipNow();}
+setInterval(chipTick,1500);
 function authMsg(txt,ok){const m=$('authMsg');m.textContent=txt;m.className='msg'+(ok?' ok':'');}
 function openSignIn(){if(!window.FBAPI){showToast('Still connecting to Firebase — try again in a moment');return;}$('authEmail').value=localStorage.getItem('mv_email')||'';$('authOld').value='';$('authOldWrap').classList.add('hidden');authMsg('');$('authBack').classList.remove('hidden');$('authEmail').focus();}
 function closeSignIn(){$('authBack').classList.add('hidden');}
@@ -282,7 +290,8 @@ window.onFbAuth=function(u){fbAuthKnown=true;fbUser=u||null;fbCommitteeOk=false;
 // Different browsers/computers: a "lease" record at committees/{code}/meta/operator
 // that the controlling page refreshes every 15 s. A page sends nothing until it holds both.
 const LEASE_STALE_MS=45000,LEASE_BEAT_MS=15000;
-const sessionId=(()=>{let s='';try{s=localStorage.getItem('mv_session')||'';}catch(e){}if(!s){s=Date.now().toString(36)+Math.random().toString(36).slice(2,10);try{localStorage.setItem('mv_session',s);}catch(e){}}return s;})();
+// One id per browser TAB (sessionStorage), so two tabs of the same browser can never mistake each other's control record for their own.
+const sessionId=(()=>{let s='';try{s=sessionStorage.getItem('mv_session')||'';}catch(e){}if(!s){s=Date.now().toString(36)+Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('mv_session',s);}catch(e){}}return s;})();
 let myGrabAt=0,skipTab=false;
 let tabOk=!('locks' in navigator),dbOk=false,fbAuthKnown=false,beatT=null,retryT=null,leaseUnsub=null,lockInfo=null,lossT=null;
 function inControl(){return tabOk&&(!fbUser||!fbCommitteeOk||dbOk);}
@@ -316,7 +325,7 @@ async function forceControl(){if(!cid||!window.FBAPI){showToast('Sign in first')
   showToast(dbOk?'This page has control now':'Still not in control — see Connection & control');
   diagRefresh();}
 function lockNote(t){const n=$('lockNote');if(n)n.textContent=t||'';}
-function hideLock(){lockInfo=null;stopTabPoll();stopDevPoll();lockNote('');$('lockBack').classList.add('hidden');}
+function hideLock(){lockInfo=null;stopTabPoll();stopDevPoll();lockNote('');$('lockBack').classList.add('hidden');chipNow();}
 function requestTabLock(steal,quiet){if(!('locks' in navigator)||skipTab)return Promise.resolve(true);
   return new Promise(res=>{navigator.locks.request('motionvote-operator',steal?{steal:true}:{ifAvailable:true},lock=>{if(!lock){tabOk=false;if(!quiet)showLock('tab');res(false);return;}tabOk=true;res(true);return new Promise(()=>{});})
     .catch(()=>{if(steal){skipTab=true;tabOk=true;res(true);}else{tabOk=false;loseDb(null,true);showLock('tab-lost');}});});}
@@ -344,6 +353,7 @@ function startDevPoll(){if(devPoll||!fbUser||!fbCommitteeOk||!window.FBAPI)retur
     lockNote('Still open on '+(device||'another device')+(ms?' (last active '+new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+')':'')+'. Checking again…');};
   const tick=()=>{devPoll=null;if(dbOk)return;
     arm();                                   // always schedule the next check first, so nothing can stall it
+    if(!tabOk)return;                        // another tab of this browser holds the tab lock: never claim control from here
     if(devBusy)return;
     devBusy=true;
     FBAPI.peek(cid).then(d=>{
@@ -368,7 +378,7 @@ function takeOver(){$('lockGo').disabled=true;lockNote('Taking control…');
   grabTab().then(ok=>{if(!ok)return;return dbAcquire(true);})
     .catch(()=>{})
     .finally(()=>{clearTimeout(wd);if(!dbOk||!lockInfo)$('lockGo').disabled=false;});}
-async function dbGained(r){const fromElsewhere=!!(r.prev&&r.prev!==sessionId);dbOk=true;myGrabAt=Date.now();stopDevPoll();hideLock();watchLease();startBeat();$('lockGo').disabled=false;
+async function dbGained(r){if(!tabOk)return;const fromElsewhere=!!(r.prev&&r.prev!==sessionId);dbOk=true;myGrabAt=Date.now();stopDevPoll();hideLock();watchLease();startBeat();$('lockGo').disabled=false;
   if(fromElsewhere||!roster.length){try{await adoptRemote();}catch(e){if(fromElsewhere)fbErr(e);}}
   fbRosterSig='';fbMetaSig='';fbPrivSig='';chipNow();save();render();if(fromElsewhere)showToast('Loaded the current motion, roster and attendance');}
 async function dbAcquire(force){clearTimeout(retryT);
@@ -406,7 +416,7 @@ function confirmLoss(info){clearTimeout(lossT);
     FBAPI.acquire(cid,sessionId,deviceLabel(),false,LEASE_STALE_MS).then(r=>{
       if(r&&r.ok){dbGained(r);return;}
       showLock('device-lost',(info&&info.device)?info:(r||{}));}).catch(()=>showLock('device-lost',info));},1600);}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;chipNow();
   if(dbOk&&window.FBAPI){FBAPI.heartbeat(cid,sessionId,deviceLabel()).catch(()=>{});return;}
   startDevPoll();startTabPoll();});
 window.addEventListener('pagehide',()=>{tabLeave();if(dbOk&&window.FBAPI)FBAPI.release(cid,sessionId).catch(()=>{});});
@@ -423,7 +433,7 @@ function needLink(){if(effectiveLink()&&cid)return false;showToast(qrWhy());retu
 async function copyFormLink(){if(needLink())return;const L=effectiveLink();let ok=false;try{await navigator.clipboard.writeText(L);ok=true;}catch(e){}if(!ok){try{const ta=document.createElement('textarea');ta.value=L;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e){}}showToast(ok?'Voting link copied':'Could not copy — select the link in Settings and press Ctrl+C');}
 function openFormLink(){if(needLink())return;const u=effectiveLink();if(!/^https?:\/\//i.test(u)){showToast('The link must start with http:// or https://');return;}const w=window.open(u,'_blank','noopener');if(!w)showToast('The browser blocked the new tab — allow pop-ups for this page');}
 function snapFileName(){const s=compute(),d=new Date(),p=n=>String(n).padStart(2,'0'),clean=v=>String(v||'').replace(/[\\\/:*?"<>|]+/g,'').replace(/\s+/g,' ').trim();let title=clean($('title').value||s.motion.title||'Motion Vote');if(title.length>60){title=title.slice(0,60);const k=title.lastIndexOf(' ');if(k>30)title=title.slice(0,k);}title=title.trim()||'Motion Vote';const res=clean(s.result.label)||'Result';return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' - '+title+' - '+p(d.getHours())+p(d.getMinutes())+' - '+res+'.png';}
-function openSettings(){$('sp').classList.add('open');$('spBack').classList.add('open');diagRefresh();}
+function openSettings(){$('sp').classList.add('open');$('spBack').classList.add('open');chipNow();diagRefresh();}
 function closeSettings(){$('sp').classList.remove('open');$('spBack').classList.remove('open');}
 function toggleSettings(){$('sp').classList.contains('open')?closeSettings():openSettings();}
 function showQrBig(){const q=currentQR();if(!q){showToast(qrWhy());return;}$('qrBigImg').src=q;$('qrBig').classList.remove('hidden');}
