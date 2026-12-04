@@ -183,7 +183,10 @@ Karen   Smith"></textarea><div class="paste-actions"><button class="btn primary 
   <div class="opened-row"><label for="saveMode">Save snapshots</label><select id="saveMode" class="sort-sel" onchange="setSaveMode(this.value)"><option value="download">As a browser download</option><option value="folder">To a chosen folder</option></select><span class="muted">File name: date - title - time - result</span></div>
   <div class="opened-row" id="folderRow"><label>Snapshot folder</label><span class="muted" id="folderName">Not set — first save asks</span><button class="btn small" onclick="chooseSnapshotFolder()">Change folder</button></div>
   <div class="abstain-row"><label><input type="checkbox" id="abstainToggle" onchange="setAbstain(this.checked)"> Allow abstentions</label><span class="muted">Not counted as votes cast.</span></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 15</div>
+  <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
+  <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
+  <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 16</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div><span class="lnk" onclick="closeSignIn()">Not now</span></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -291,6 +294,26 @@ function showLock(kind,info){info=info||{};lockInfo={kind,info};const t=info.ms?
     db:['Not in control','This page is not in control yet. It could not reach the database, so it cannot take over the meeting. Check the connection, then try again.','Try again']}[kind];
   $('lockTitle').textContent=M[0];$('lockText').textContent=M[1];$('lockGo').textContent=M[2];$('lockGo').disabled=false;if(!info.keepNote)lockNote('');closeSignIn();$('lockBack').classList.remove('hidden');chipNow();
   if(kind==='tab'||kind==='tab-lost'){startTabPoll();stopDevPoll();}else{stopTabPoll();if(kind==='device'||kind==='device-lost')startDevPoll();else stopDevPoll();}}
+let lastErr='';
+function shortId(v){return v?String(v).slice(-6):'—';}
+async function diagRefresh(){const box=$('diagBox');if(!box)return;box.textContent='Checking…';
+  let rec='no voting code yet';
+  if(cid&&window.FBAPI){try{const d=await FBAPI.peek(cid);
+    rec=d?((d.session?('held by '+shortId(d.session)+' · '+(d.device||'?')):'free')+(d.ms?' · last active '+Math.round((Date.now()-d.ms)/1000)+'s ago':'')):'no record';}
+  catch(e){rec='could not read: '+((e&&e.code)||'')+(e&&e.message?' ('+e.message+')':'');}}
+  box.textContent=[
+    'Signed in: '+(fbUser?fbUser.email:'no'),
+    'Voting code: '+(cid||'—'),
+    'This page: '+shortId(sessionId)+' · tab lock '+(tabOk?'held':'not held')+' · '+(dbOk?'in control':'paused'),
+    'Control record: '+rec,
+    'Last error: '+(lastErr||'none')
+  ].join('\n');}
+async function forceControl(){if(!cid||!window.FBAPI){showToast('Sign in first');return;}
+  lastErr='';dbOk=false;
+  try{await FBAPI.clearLease(cid);}catch(e){lastErr='clear: '+((e&&e.code)||'')+(e&&e.message?' ('+e.message+')':'');}
+  await dbAcquire(true);
+  showToast(dbOk?'This page has control now':'Still not in control — see Connection & control');
+  diagRefresh();}
 function lockNote(t){const n=$('lockNote');if(n)n.textContent=t||'';}
 function hideLock(){lockInfo=null;stopTabPoll();stopDevPoll();lockNote('');$('lockBack').classList.add('hidden');}
 function requestTabLock(steal,quiet){if(!('locks' in navigator))return Promise.resolve(true);
@@ -330,6 +353,7 @@ function startDevPoll(){if(devPoll||!fbUser||!fbCommitteeOk||!window.FBAPI)retur
       showWaiting(d.device,d.ms);})
       .catch(e=>{
         if(dbOk)return;
+        lastErr=((e&&e.code)||'error')+(e&&e.message?' ('+e.message+')':'');
         const why=/timeout/.test((e&&e.code)||'')?'The database did not answer':'Could not check for other control pages ('+((e&&e.code)||'error')+')';
         if(!lockInfo)showLock('db',{});
         lockNote(why+'. Retrying…');})
@@ -357,7 +381,7 @@ async function dbAcquire(force){clearTimeout(retryT);
     if(!lockInfo)showLock('db',{});
     lockNote(!fbUser?'Sign in first, then take control.':'Waiting for this page to finish loading…');return;}let r;
   try{r=await FBAPI.acquire(cid,sessionId,deviceLabel(),!!force,LEASE_STALE_MS);}
-  catch(e){const c=(e&&e.code)||'';$('lockGo').disabled=false;if(!lockInfo)showLock('db',{});
+  catch(e){const c=(e&&e.code)||'';lastErr=c+(e&&e.message?' ('+e.message+')':'');$('lockGo').disabled=false;if(!lockInfo)showLock('db',{});
   if(/permission/.test(c)){lockNote('Could not check for other control pages (permission denied). Publish the latest Firestore rules.');}else{lockNote('The database did not answer. Retrying…');retryT=setTimeout(()=>dbAcquire(force),5000);}chipNow();return;}
   if(!r.ok){dbOk=false;showLock('device',r);return;}
   await dbGained(r);}
@@ -398,7 +422,7 @@ function needLink(){if(effectiveLink()&&cid)return false;showToast(qrWhy());retu
 async function copyFormLink(){if(needLink())return;const L=effectiveLink();let ok=false;try{await navigator.clipboard.writeText(L);ok=true;}catch(e){}if(!ok){try{const ta=document.createElement('textarea');ta.value=L;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e){}}showToast(ok?'Voting link copied':'Could not copy — select the link in Settings and press Ctrl+C');}
 function openFormLink(){if(needLink())return;const u=effectiveLink();if(!/^https?:\/\//i.test(u)){showToast('The link must start with http:// or https://');return;}const w=window.open(u,'_blank','noopener');if(!w)showToast('The browser blocked the new tab — allow pop-ups for this page');}
 function snapFileName(){const s=compute(),d=new Date(),p=n=>String(n).padStart(2,'0'),clean=v=>String(v||'').replace(/[\\\/:*?"<>|]+/g,'').replace(/\s+/g,' ').trim();let title=clean($('title').value||s.motion.title||'Motion Vote');if(title.length>60){title=title.slice(0,60);const k=title.lastIndexOf(' ');if(k>30)title=title.slice(0,k);}title=title.trim()||'Motion Vote';const res=clean(s.result.label)||'Result';return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' - '+title+' - '+p(d.getHours())+p(d.getMinutes())+' - '+res+'.png';}
-function openSettings(){$('sp').classList.add('open');$('spBack').classList.add('open');}
+function openSettings(){$('sp').classList.add('open');$('spBack').classList.add('open');diagRefresh();}
 function closeSettings(){$('sp').classList.remove('open');$('spBack').classList.remove('open');}
 function toggleSettings(){$('sp').classList.contains('open')?closeSettings():openSettings();}
 function showQrBig(){const q=currentQR();if(!q){showToast(qrWhy());return;}$('qrBigImg').src=q;$('qrBig').classList.remove('hidden');}
@@ -627,8 +651,8 @@ const orgOk=e=>/@csastandards\.org$/i.test(String(e).trim());
 const derive=e=>'MotionVote-'+String(e).trim().toLowerCase();
 const BAD=/invalid-credential|wrong-password|user-not-found|invalid-login/;
 const leaseRef=cid=>doc(db,'committees',cid,'meta','operator'),tms=t=>(t&&t.toMillis)?t.toMillis():0;
-// Nothing may wait forever: every lease call is raced against a timer so the page can
-// always tell the user what happened instead of sitting silently disabled.
+// The read-only check is raced against a timer so a stalled read cannot wedge the retry loop.
+// Writes are left to the SDK: capping them could report a takeover as failed after it committed.
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(err('mv/timeout')),ms))]);
 window.FBAPI={
   async signInEmail(e){if(!orgOk(e))throw err('mv/domain');const em=String(e).trim().toLowerCase(),pw=derive(em);
@@ -640,15 +664,16 @@ window.FBAPI={
   // These are transactions because the check and the write must be one step: otherwise a
   // heartbeat already in flight can land after a takeover and hand control straight back,
   // leaving both pages paused. Polling never writes (see peek), so nothing starves here.
-  acquire:(cid,session,device,force,stale)=>withTimeout(runTransaction(db,async tx=>{const s=await tx.get(leaseRef(cid)),d=s.exists()?s.data():null;
+  acquire:(cid,session,device,force,stale)=>runTransaction(db,async tx=>{const s=await tx.get(leaseRef(cid)),d=s.exists()?s.data():null;
     if(d&&d.session&&d.session!==session&&!force&&Date.now()-tms(d.ts)<stale)return {ok:false,device:d.device||'',ms:tms(d.ts)};
-    tx.set(leaseRef(cid),{session,last:session,device,ts:serverTimestamp()});return {ok:true,prev:d?(d.session||d.last||''):''};}),10000),
-  heartbeat:(cid,session,device)=>withTimeout(runTransaction(db,async tx=>{const s=await tx.get(leaseRef(cid)),d=s.exists()?s.data():null;
+    tx.set(leaseRef(cid),{session,last:session,device,ts:serverTimestamp()});return {ok:true,prev:d?(d.session||d.last||''):''};}),
+  heartbeat:(cid,session,device)=>runTransaction(db,async tx=>{const s=await tx.get(leaseRef(cid)),d=s.exists()?s.data():null;
     if(d&&d.session&&d.session!==session)return {lost:true,device:d.device||'',ms:tms(d.ts)};
-    tx.set(leaseRef(cid),{session,last:session,device,ts:serverTimestamp()});return {lost:false};}),10000),
-  release:(cid,session)=>withTimeout(runTransaction(db,async tx=>{const s=await tx.get(leaseRef(cid));if(s.exists()&&s.data().session===session)tx.update(leaseRef(cid),{session:''});}),10000),
+    tx.set(leaseRef(cid),{session,last:session,device,ts:serverTimestamp()});return {lost:false};}),
+  release:(cid,session)=>runTransaction(db,async tx=>{const s=await tx.get(leaseRef(cid));if(s.exists()&&s.data().session===session)tx.update(leaseRef(cid),{session:''});}),
+  clearLease:(cid)=>runTransaction(db,async tx=>{await tx.get(leaseRef(cid));tx.set(leaseRef(cid),{session:'',last:'',device:'',ts:serverTimestamp()});}),
   // Read-only check used while paused: never writes, so two waiting pages cannot block each other.
-  peek:(cid)=>withTimeout(getDoc(leaseRef(cid)).then(s=>{const d=s.exists()?s.data():null;return d?{session:d.session||'',device:d.device||'',ms:tms(d.ts)}:null;}),8000),
+  peek:(cid)=>withTimeout(getDoc(leaseRef(cid)).then(s=>{const d=s.exists()?s.data():null;return d?{session:d.session||'',device:d.device||'',ms:tms(d.ts)}:null;}),15000),
   watchLease:(cid,cb)=>onSnapshot(leaseRef(cid),s=>{const d=s.exists()?s.data():null;cb(d?{session:d.session||'',device:d.device||'',ms:tms(d.ts)}:null);},()=>{}),
   async loadState(cid){const g=p=>getDoc(doc(db,'committees',cid,...p)).then(s=>s.exists()?s.data():null).catch(()=>null);
     const [meta,roster,priv]=await Promise.all([g(['meta','current']),g(['roster','list']),g(['private','state'])]);return {meta,roster,priv};},
