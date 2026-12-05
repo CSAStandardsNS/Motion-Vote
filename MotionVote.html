@@ -149,7 +149,7 @@ table.pp td.n,table.pp th.n{width:36px;text-align:right;color:#98a2b3}.pp-skip{p
 @media(hover:none){.mtile .mt-btns{display:flex;position:static;background:none;border:0;padding:3px 0 0}}
 body.needlogin .layout{visibility:hidden}
 .mtile .mt-btns{flex-wrap:wrap;row-gap:4px}.mtile .mv.clr{color:#b42318;border-color:#e4b4b0;width:26px;margin-left:auto}.mtile .mv.clr:hover{background:#fdf0ef}
-.mtile.pending{background:#fff;border-color:#8fb3c4;box-shadow:inset 5px 0 0 #165c7d}
+.mtile.pending{background:#fff;border-color:#8fb3c4}
 .mtile.pending .mt-id{color:#0b0f19}
 .mtile.absent{background:repeating-linear-gradient(135deg,#dfe3e9 0 7px,#eef0f4 7px 14px);border:1px dashed #aab2bf;box-shadow:none}
 .mtile.absent .mt-id{color:#475467}
@@ -157,14 +157,14 @@ body.needlogin .layout{visibility:hidden}
 .mtile.against.absent-voted{background:repeating-linear-gradient(135deg,#f6c8c5 0 7px,#fdf0ef 7px 14px)}
 .mtile.abstain.absent-voted{background:repeating-linear-gradient(135deg,#f4dc9c 0 7px,#fff8e6 7px 14px)}
 .mtile.proxy.absent-voted{background:repeating-linear-gradient(135deg,#c6d6fb 0 7px,#edf3ff 7px 14px)}
-.mtile{min-height:62px}.mtile .mt-top{min-height:22px}
+.mtile{min-height:62px;min-width:0}.mtile .mt-top{min-height:22px}
 .mtile .check{display:inline-flex;align-items:center;justify-content:center;padding:6px;margin:-6px;cursor:pointer;border-radius:6px}
 .mtile .check input{width:22px;height:22px;cursor:pointer}
 .mtile .check:hover{background:rgba(22,92,125,.10)}
 table.ed tr.dup .ed-in{border-color:#e0a800;background:#fff8e6}
 #pasteBox .pmode{margin:12px 0 8px}
-.rsearch{display:flex;align-items:center;gap:10px;margin:10px 0 8px}
-.rsearch .rs-box{position:relative;flex:0 1 340px}
+.rsearch{display:flex;align-items:center;gap:10px;margin:0}
+.rsearch .rs-box{position:relative;flex:0 1 220px}
 .rsearch input{width:100%;box-sizing:border-box;padding:8px 36px 8px 12px;border:1px solid #c7ced8;border-radius:9px;font:inherit;font-size:14px;background:#fff}
 .rsearch input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(22,92,125,.14)}
 .rsearch input::-webkit-search-cancel-button{display:none}
@@ -214,12 +214,11 @@ table.ed tr.dup .ed-in{border-color:#e0a800;background:#fff8e6}
   <section class="panel">
     <div class="panel-head"><h2>Attendance &amp; Membership</h2><span class="muted" id="presentCount">0 / 0 present</span></div>
     <div class="idnote">Each member picks their name from the list on the voting page.</div>
-    <div class="toolbar"><button class="btn small" onclick="allPresent(false)">Clear attendance</button><button class="btn small" onclick="exportAttendance()">Export attendance</button><button class="btn small" onclick="exportVotes()">Export votes</button><button class="btn small" onclick="editRoster()" id="editRosterBtn">Edit roster</button><select id="sortMode" class="sort-sel" onchange="setSort(this.value)" title="Sort roster"><option value="pasted">Sort: pasted order</option><option value="last">Sort: last name</option><option value="first">Sort: first name</option></select></div>
+    <div class="toolbar"><button class="btn small" onclick="allPresent(false)">Clear attendance</button><button class="btn small" onclick="exportAttendance()">Export attendance</button><button class="btn small" onclick="exportVotes()">Export votes</button><button class="btn small" onclick="editRoster()" id="editRosterBtn">Edit roster</button><select id="sortMode" class="sort-sel" onchange="setSort(this.value)" title="Sort roster"><option value="pasted">Sort: pasted order</option><option value="last">Sort: last name</option><option value="first">Sort: first name</option></select><div class="rsearch hidden" id="rsRow"><div class="rs-box"><input id="rosterSearch" type="search" placeholder="Search roster" autocomplete="off" spellcheck="false" aria-label="Search roster"><button type="button" class="rs-x hidden" id="rsClear" title="Clear search (Esc)" aria-label="Clear search">\u2715</button></div><span class="rs-n" id="rsCount"></span><button type="button" class="rs-clr2 hidden" id="rsClear2">Show everyone</button></div></div>
     <div id="rosterEd" class="paste-box hidden"><div class="ed-top"><b>Edit roster</b><span class="muted" id="edInfo"></span></div><div class="pp-scroll"><table class="pp ed"><thead><tr><th class="n">#</th><th>First name</th><th>Last name</th><th></th></tr></thead><tbody id="edBody"></tbody></table></div><div class="paste-actions"><button class="btn small" onclick="edAdd()">+ Add row</button><button class="btn small" onclick="edTogglePaste()">Paste from Excel…</button><span style="flex:1"></span><button class="btn small" onclick="closeEd()">Cancel</button><button class="btn primary small" onclick="edSave()">Save changes</button></div><div class="muted" style="margin-top:6px">Click any name to change it; renaming keeps that member's attendance and manual vote. Press Enter to move down. You can also paste two columns from Excel into any cell.</div></div>
     <div id="pasteBox" class="paste-box hidden"><textarea id="pasteArea" placeholder="Paste two columns from Excel:
 John    Smith
 Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="pmode"><label><input type="radio" name="pmode" value="replace" checked onchange="setPasteMode('replace')"> Replace roster</label><label><input type="radio" name="pmode" value="add" onchange="setPasteMode('add')"> Add to roster</label></div><div class="paste-actions"><button id="applyBtn" class="btn primary small" onclick="applyPaste()">Apply roster</button><button class="btn danger small" onclick="clearRoster()">Clear roster</button><span class="muted">Existing attendance is kept for unchanged names.</span></div></div>
-    <div class="rsearch hidden" id="rsRow"><div class="rs-box"><input id="rosterSearch" type="search" placeholder="Search roster\u2026 (name)" autocomplete="off" spellcheck="false" aria-label="Search roster"><button type="button" class="rs-x hidden" id="rsClear" title="Clear search (Esc)" aria-label="Clear search">\u2715</button></div><span class="rs-n" id="rsCount"></span><button type="button" class="rs-clr2 hidden" id="rsClear2">Show everyone</button></div>
     <div class="member-list" id="members"></div>
   </section>
 </main>
@@ -237,7 +236,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 64</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 66</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -588,7 +587,8 @@ function closeSettings(){$('sp').classList.remove('open');$('spBack').classList.
 function toggleSettings(){$('sp').classList.contains('open')?closeSettings():openSettings();}
 function showQrBig(){const q=currentQR();if(!q){showToast(qrWhy());return;}$('qrBigImg').src=q;$('qrBig').classList.remove('hidden');}
 function hideQrBig(){$('qrBig').classList.add('hidden');}
-function fitTiles(){const el=$('members');let w=0;el.querySelectorAll('.mt-id,.mt-proxy').forEach(e=>{const r=document.createRange();r.selectNodeContents(e);w=Math.max(w,r.getBoundingClientRect().width);});el.style.setProperty('--mw',Math.min(Math.max(156,Math.ceil(w)+20),300)+'px');}
+function fitTiles(){const el=$('members');let w=0;el.querySelectorAll('.mt-id,.mt-proxy').forEach(e=>{const r=document.createRange();r.selectNodeContents(e);w=Math.max(w,r.getBoundingClientRect().width);});const cols=Math.max(1,Math.floor((el.clientWidth+7)/(w+20+7))),avail=(el.clientWidth-7*(cols-1))/cols;
+el.style.setProperty('--mw',Math.min(Math.max(156,Math.ceil(w)+20),Math.min(320,Math.ceil(avail)))+'px');}
 function setQR(file){if(!file||!file.type||!file.type.startsWith('image/'))return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,700/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);qrData=c.toDataURL('image/png');save();render();showToast('Your QR image will be used');};img.src=r.result;};r.readAsDataURL(file);}
 function clearQR(){qrData='';hideQrBig();save();render();showToast('Using the automatic QR code');}
 const QR=(function(){
@@ -669,12 +669,6 @@ async function clearVote(id){
   if(!confirm('Clear the vote for '+mem.id+'?\n\nIt will be removed from the count, and they will be able to vote again.'))return;
   try{if(online.length)await FBAPI.deleteVote(cid,motion.id+'_'+key);}catch(e){fbErr(e);return;}
   delete manualVotes[nk];clearedLog.push(key+'@'+Date.now());save();render();showToast('Vote cleared for '+mem.id);}
-function rsNorm(s){return String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();}
-function applyRosterFilter(){const inp=$('rosterSearch');if(!inp)return;const q=rsNorm(inp.value),tiles=Array.prototype.slice.call($('members').querySelectorAll('.mtile'));let shown=0;
-  tiles.forEach(t=>{const idEl=t.querySelector('.mt-id'),nm=idEl?idEl.textContent:'',p=nm.split(','),flip=p.length>1?p.slice(1).join(' ')+' '+p[0]:nm,hay=rsNorm(nm+' '+flip),ok=!q||q.split(' ').every(w=>hay.indexOf(w)>=0);t.style.display=ok?'':'none';if(ok)shown++;});
-  $('rsRow').classList.toggle('hidden',!tiles.length);$('rsClear').classList.toggle('hidden',!inp.value);$('rsClear2').classList.toggle('hidden',!(q&&!shown));
-  const c=$('rsCount');c.textContent=q?(shown?shown+' of '+tiles.length:'No members match'):'';c.className='rs-n'+(q&&!shown?' none':'');}
-function clearRosterSearch(focus){const inp=$('rosterSearch');inp.value='';applyRosterFilter();if(focus)inp.focus();}
 function setManual(id,kind){const key=norm(id);if(manualVotes[key]===kind)delete manualVotes[key];else manualVotes[key]=kind;save();render();}
 function render(){pasteRender();const s=compute(),st=s.stats,m=s.motion,res=s.result;
   $('abstainToggle').checked=abstainOn;$('dispBtnToggle').checked=dispBtnOn;$('saveMode').value=saveMode;$('folderRow').classList.toggle('hidden',saveMode!=='folder');$('formLink').value=effectiveLink();linkBtns();$('openDisplayBtn').classList.toggle('hidden',!dispBtnOn);$('sortMode').value=sortMode;{let cq='';try{cq=currentQR();}catch(e){qrErr=String(e&&e.message||e);}$('qrShowBtn').classList.toggle('hidden',!cq);const p=$('qrPrev');if(qrData){p.src=qrData;p.classList.remove('hidden');}else{p.removeAttribute('src');p.classList.add('hidden');}$('qrClear').classList.toggle('hidden',!qrData);}$('abstainRow').classList.toggle('hidden',!abstainOn);
@@ -686,7 +680,7 @@ function render(){pasteRender();const s=compute(),st=s.stats,m=s.motion,res=s.re
   $('sPresent').textContent=st.present;$('sQuorumReq').textContent=st.quorum_required;$('sQuorum').textContent=st.quorum?'YES':'NO';$('sQuorum').className='stat-num '+(st.quorum?'good':'bad');$('sRoster').textContent=st.roster;$('presentCount').textContent=st.present+' / '+st.roster+' present';
   $('tFor').textContent=st.for;$('tAgainst').textContent=st.against;$('tAbstain').textContent=st.abstain;$('tPending').textContent=st.pending;$('tProxy').textContent=st.proxies;$('result').className='result '+res.status;$('resultLabel').textContent=res.label;$('resultSub').textContent=sub(res.status,st);
   $('members').innerHTML=s.members.map(x=>{const k=esc(x.id),mv=manualVotes[norm(x.id)]||'';return `<div class="mtile ${x.vote} ${(!x.present&&x.vote!=='absent')?'absent-voted':''}" title="${esc(x.id)}${x.manual?' (vote entered manually)':''}"><div class="mt-top"><label class="check"><input type="checkbox" data-att="${k}" ${x.present?'checked':''}></label><span class="vote-tag ${x.vote}">${vlabel(x.vote)}</span>${x.manual?'<span class="man-badge" title="Vote entered manually by the operator">M</span>':''}<span class="edit-btn" title="Edit name" data-edit="${k}">✎</span></div><div class="mt-id ${x.duplicate?'dup':''}" title="${x.duplicate?'Duplicate: two members have exactly the same name':esc(x.id)}">${esc(x.id)}</div>${x.proxy&&x.proxyName?'<div class="mt-proxy">Proxy: '+esc(x.proxyName)+'</div>':''}<div class="mt-btns"><button class="mv ${mv==='for'?'on for':''}" title="Vote For on behalf" data-mv="for" data-id="${k}">F</button><button class="mv ${mv==='against'?'on against':''}" title="Vote Against on behalf" data-mv="against" data-id="${k}">A</button>${abstainOn?`<button class="mv ${mv==='abstain'?'on abstain':''}" title="Abstain on behalf" data-mv="abstain" data-id="${k}">AB</button>`:''}<button class="mv clr" title="Clear this member's vote (lets them vote again)" data-clr data-id="${k}">&#10005;</button></div></div>`;}).join('')||'<div class="empty">No roster loaded. Click Edit roster to paste the first and last names from Excel.</div>';
-  fitTiles();applyRosterFilter();$('pasteBox').classList.toggle('hidden',!(pasteOpen||roster.length===0));$('rosterEd').classList.toggle('hidden',!editingRoster);$('editRosterBtn').textContent=editingRoster?'Close editor':'Edit roster';
+  fitTiles();$('pasteBox').classList.toggle('hidden',!(pasteOpen||roster.length===0));$('rosterEd').classList.toggle('hidden',!editingRoster);$('editRosterBtn').textContent=editingRoster?'Close editor':'Edit roster';
   const ub=$('unmatchedBox');if(s.unmatched.length){ub.classList.remove('hidden');ub.innerHTML='<h3>Unmatched responses</h3>'+s.unmatched.map(u=>`<div>${esc(u.f)}${u.g?' / '+esc(u.g):''} — ${esc(u.vote)}</div>`).join('');}else{ub.classList.add('hidden');}pushDisplay(s);}
 function setAtt(id,p){attendance[norm(id)]=p;save();render();}
 function allPresent(p){roster.forEach(m=>attendance[norm(m.id)]=p);save();render();}
@@ -801,7 +795,7 @@ h1{margin:2px 0 0;font-size:clamp(18px,1.8vw,26px);line-height:1.15;font-weight:
 .mt-proxy{font-size:max(9px,var(--fp,9px));font-weight:700;color:#1f4fd1;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile.for{background:#e9f8f0;border-color:#1f9d63}.tile.for .tid{color:#06371f}.tile.for .vt{color:#157a4b}
 .tile.against{background:#fdf0ef;border-color:#d64545}.tile.against .tid{color:#5c0d05}.tile.against .vt{color:#b42318}
-.tile.pending{background:#fff;border-color:#8fb3c4;box-shadow:inset 5px 0 0 #165c7d}.tile.pending .tid{color:#0b0f19}
+.tile.pending{background:#fff;border-color:#8fb3c4}.tile.pending .tid{color:#0b0f19}
 .tile.proxy{background:#edf3ff;border-color:#1f5eff}.tile.proxy .tid{color:#0f2466}.tile.proxy .vt{color:#1f4fd1}
 .tile.abstain{background:#fff8e6;border-color:#c28a00}.tile.abstain .tid{color:#3f2c00}.tile.abstain .vt{color:#8a6100}
 .tile.absent{background:repeating-linear-gradient(135deg,#dfe3e9 0 7px,#eef0f4 7px 14px);border:1px dashed #aab2bf}.tile.absent .tid{color:#475467}.tile.absent .vt{color:#7a8494}.tile.absent-voted{border-color:#a15c00;border-style:dashed}.tile.for.absent-voted{background:repeating-linear-gradient(135deg,#c3ead6 0 7px,#e9f8f0 7px 14px)}.tile.against.absent-voted{background:repeating-linear-gradient(135deg,#f6c8c5 0 7px,#fdf0ef 7px 14px)}.tile.abstain.absent-voted{background:repeating-linear-gradient(135deg,#f4dc9c 0 7px,#fff8e6 7px 14px)}.tile.proxy.absent-voted{background:repeating-linear-gradient(135deg,#c6d6fb 0 7px,#edf3ff 7px 14px)}
@@ -848,7 +842,6 @@ tl.addEventListener('change',function(e){var c=e.target.closest('[data-att]');if
 <\/script></body></html>`;
 function openDisplay(){displayWin=window.open('','motionDisplay','width=1400,height=900');if(!displayWin){alert('Allow pop-ups for this page to open the display.');return;}displayWin.document.open();displayWin.document.write(displayDoc);displayWin.document.close();setTimeout(()=>pushDisplay(compute()),600);}
 function pushDisplay(s){if(!fbUser){const keep=roster;roster=[];try{s=compute();}finally{roster=keep;}}if(displayWin&&!displayWin.closed)displayWin.postMessage(Object.assign({},s,{qr:currentQR(),mv:Object.fromEntries(s.members.map(m=>[m.id,manualVotes[norm(m.id)]||'']))}),'*');}
-(function(){const si=$('rosterSearch');si.addEventListener('input',applyRosterFilter);si.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();clearRosterSearch(false);si.blur();}});$('rsClear').addEventListener('click',()=>clearRosterSearch(true));$('rsClear2').addEventListener('click',()=>clearRosterSearch(true));})();
 (function(){const ml=$('members');ml.addEventListener('click',e=>{const cl=e.target.closest('[data-clr]');if(cl){clearVote(cl.dataset.id);return;}const b=e.target.closest('[data-mv]');if(b){setManual(b.dataset.id,b.dataset.mv);return;}const ed=e.target.closest('[data-edit]');if(ed)editMember(ed.dataset.edit);});ml.addEventListener('change',e=>{const c=e.target.closest('[data-att]');if(c)setAtt(c.dataset.att,c.checked);});})();
 (function(){const d=$('qrDrop');['dragenter','dragover'].forEach(n=>d.addEventListener(n,e=>{e.preventDefault();d.classList.add('over');}));['dragleave','drop'].forEach(n=>d.addEventListener(n,e=>{e.preventDefault();d.classList.remove('over');}));d.addEventListener('drop',e=>setQR(e.dataTransfer.files[0]));$('qrFile').addEventListener('change',e=>{setQR(e.target.files[0]);e.target.value='';});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!confirmOpen){if(!$('qrBig').classList.contains('hidden'))hideQrBig();else closeSettings();}});})();
 tabBeat();setInterval(tabBeat,TAB_MS);
