@@ -149,6 +149,10 @@ table.pp td.n,table.pp th.n{width:36px;text-align:right;color:#98a2b3}.pp-skip{p
 @media(hover:none){.mtile .mt-btns{display:flex;position:static;background:none;border:0;padding:3px 0 0}}
 body.needlogin .layout{visibility:hidden}
 .mtile .mt-btns{flex-wrap:wrap;row-gap:4px}.mtile .mv.clr{color:#b42318;border-color:#e4b4b0;width:26px;margin-left:auto}.mtile .mv.clr:hover{background:#fdf0ef}
+.mtile.pending{background:#fff;border-color:#8fb3c4;box-shadow:inset 5px 0 0 #165c7d}
+.mtile.pending .mt-id{color:#0b0f19}
+.mtile.absent{background:repeating-linear-gradient(135deg,#dfe3e9 0 7px,#eef0f4 7px 14px);border:1px dashed #aab2bf;box-shadow:none}
+.mtile.absent .mt-id{color:#667085;font-weight:600}
 </style>
 </head>
 <body class="needlogin">
@@ -213,7 +217,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 54</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 56</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -762,10 +766,10 @@ h1{margin:2px 0 0;font-size:clamp(18px,1.8vw,26px);line-height:1.15;font-weight:
 .mt-proxy{font-size:max(9px,var(--fp,9px));font-weight:700;color:#1f4fd1;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile.for{background:#e9f8f0;border-color:#1f9d63}.tile.for .tid{color:#06371f}.tile.for .vt{color:#157a4b}
 .tile.against{background:#fdf0ef;border-color:#d64545}.tile.against .tid{color:#5c0d05}.tile.against .vt{color:#b42318}
-.tile.pending{background:#f2f4f7;border-color:#dfe3ea}.tile.pending .tid{color:#0b0f19}
+.tile.pending{background:#fff;border-color:#8fb3c4;box-shadow:inset 5px 0 0 #165c7d}.tile.pending .tid{color:#0b0f19}
 .tile.proxy{background:#edf3ff;border-color:#1f5eff}.tile.proxy .tid{color:#0f2466}.tile.proxy .vt{color:#1f4fd1}
 .tile.abstain{background:#fff8e6;border-color:#c28a00}.tile.abstain .tid{color:#3f2c00}.tile.abstain .vt{color:#8a6100}
-.tile.absent{background:#eef0f3;border-color:#d7dce3;opacity:.92}.tile.absent .tid{color:#344054}.tile.absent .vt{color:#7a8494}.tile.absent-voted{border-color:#a15c00;border-style:dashed}
+.tile.absent{background:repeating-linear-gradient(135deg,#dfe3e9 0 7px,#eef0f4 7px 14px);border:1px dashed #aab2bf}.tile.absent .tid{color:#667085;font-weight:600}.tile.absent .vt{color:#7a8494}.tile.absent-voted{border-color:#a15c00;border-style:dashed}
 .mt-btns{position:absolute;left:0;right:0;bottom:0;display:none;gap:4px;row-gap:3px;flex-wrap:wrap;justify-content:center;padding:3px;background:rgba(255,255,255,.95);border-top:1px solid #dfe3ea}.tile:hover .mt-btns{display:flex}
 .mv{width:30px;height:20px;font-size:11px;font-weight:800;border:1px solid #c7ced8;border-radius:5px;background:#fff;color:#344054;cursor:pointer;padding:0}.mv.on.for{background:#1f9d63;border-color:#1f9d63;color:#fff}.mv.on.against{background:#d64545;border-color:#d64545;color:#fff}.mv.on.abstain{background:#c28a00;border-color:#c28a00;color:#fff}.mv.clr{color:#b42318;border-color:#e4b4b0}.mv.clr:hover{background:#fdf0ef}
 .qrbtn{margin-left:auto;background:#165c7d;color:#fff;border:0;border-radius:999px;padding:4px 16px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}.qrbtn:hover{background:#0f4560}
@@ -794,7 +798,7 @@ function layout(){var el=document.getElementById('tiles'),ms=(window.__s||{}).me
  if(best.fs<10){el.classList.add('scroll');var cc=Math.max(1,Math.floor((W2+gap)/(wId*13+pad+gap)));el.style.setProperty('--cols',cc);el.style.setProperty('--fs','13px');el.style.setProperty('--fp','9px');return;}
  el.style.setProperty('--cols',best.c);el.style.setProperty('--rows',Math.ceil(n/best.c));el.style.setProperty('--fs',(Math.floor(best.fs*10)/10)+'px');el.style.setProperty('--fp',(Math.floor(best.fs*5)/10)+'px');}
 window.addEventListener('resize',layout);if(window.ResizeObserver)new ResizeObserver(layout).observe(document.getElementById('tiles'));
-window.addEventListener('message',function(e){var s=e.data;if(!s||!s.stats)return;window.__s=s;var im=document.getElementById('qrImg');if(s.qr){if(im.getAttribute('src')!==s.qr)im.src=s.qr;qb.style.display='';}else{qb.style.display='none';qrShow(false);}
+window.addEventListener('message',function(e){var s=e.data;if(!s||!s.stats)return;s.members=s.members.slice().sort(function(a,b){return ((a.present?0:1)-(b.present?0:1))||String(a.id).toLowerCase().localeCompare(String(b.id).toLowerCase());});window.__s=s;var im=document.getElementById('qrImg');if(s.qr){if(im.getAttribute('src')!==s.qr)im.src=s.qr;qb.style.display='';}else{qb.style.display='none';qrShow(false);}
 document.getElementById('title').textContent=s.motion.title||'Motion Vote';
 var dd=document.getElementById('desc'),det=String(s.motion.description||'').trim();if(det){dd.textContent=det;dd.className='desc';}else if(s.result.status!=='none'){dd.textContent='Motion details have not been entered.';dd.className='desc none';}else{dd.textContent='';dd.className='desc';}
 document.getElementById('qv').textContent=s.stats.quorum?'YES':'NO';document.getElementById('q').className='q '+(s.stats.quorum?'ok':'bad');document.getElementById('s1').textContent=s.stats.for;document.getElementById('s2').textContent=s.stats.against;document.getElementById('s6').textContent=s.stats.abstain;document.getElementById('abBox').style.display=s.stats.abstain_on?'':'none';document.getElementById('s3').textContent=s.stats.pending;document.getElementById('s4').textContent=s.stats.present;document.getElementById('s5').textContent=s.stats.quorum_required;
