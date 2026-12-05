@@ -157,6 +157,10 @@ body.needlogin .layout{visibility:hidden}
 .mtile.against.absent-voted{background:repeating-linear-gradient(135deg,#f6c8c5 0 7px,#fdf0ef 7px 14px)}
 .mtile.abstain.absent-voted{background:repeating-linear-gradient(135deg,#f4dc9c 0 7px,#fff8e6 7px 14px)}
 .mtile.proxy.absent-voted{background:repeating-linear-gradient(135deg,#c6d6fb 0 7px,#edf3ff 7px 14px)}
+.mtile{min-height:62px}.mtile .mt-top{min-height:22px}
+.mtile .check{display:inline-flex;align-items:center;justify-content:center;padding:6px;margin:-6px;cursor:pointer;border-radius:6px}
+.mtile .check input{width:22px;height:22px;cursor:pointer}
+.mtile .check:hover{background:rgba(22,92,125,.10)}
 </style>
 </head>
 <body class="needlogin">
@@ -221,7 +225,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 57</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 58</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -761,8 +765,8 @@ h1{margin:2px 0 0;font-size:clamp(18px,1.8vw,26px);line-height:1.15;font-weight:
 .chips{display:flex;align-items:center;gap:8px;margin-bottom:7px;flex:none}.chip{background:#fff;border:1px solid #dfe3ea;border-radius:999px;padding:2px 12px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#667085;font-weight:700}.chip b{font-size:15px;color:#18202b;margin-left:6px}
 .tiles{flex:1;min-height:0;display:grid;gap:7px;grid-template-columns:repeat(var(--cols,6),minmax(0,1fr));grid-template-rows:repeat(var(--rows,8),minmax(0,1fr))}
 .tiles.scroll{overflow:auto;grid-template-rows:none;grid-auto-rows:60px}
-.tile{position:relative;border-radius:10px;border:1px solid #dfe3ea;background:#fff;padding:17px 8px 3px;display:flex;flex-direction:column;justify-content:center;min-width:0;min-height:0;overflow:hidden}
-.mt-top{position:absolute;top:2px;left:5px;right:5px;display:flex;align-items:center;gap:5px;height:15px}.mt-top input{margin:0;width:12px;height:12px}
+.tile{position:relative;border-radius:10px;border:1px solid #dfe3ea;background:#fff;padding:23px 8px 3px;display:flex;flex-direction:column;justify-content:center;min-width:0;min-height:0;overflow:hidden}
+.mt-top{position:absolute;top:2px;left:5px;right:5px;display:flex;align-items:center;gap:5px;height:21px}.mt-top input{margin:0;width:18px;height:18px;cursor:pointer;accent-color:#165c7d}.ck{display:inline-flex;align-items:center;justify-content:center;padding:4px;margin:-4px;border-radius:5px;cursor:pointer}.ck:hover{background:rgba(22,92,125,.12)}
 .vt{margin-left:auto;font-size:9px;font-weight:800;letter-spacing:.06em;padding:0 6px;line-height:13px;border-radius:999px;background:#fff;border:1px solid currentColor;color:#475467}
 .mb{flex:none;width:13px;height:13px;border-radius:3px;background:#165c7d;color:#fff;font-size:9px;font-weight:800;line-height:13px;text-align:center}
 .edit{cursor:pointer;color:#98a2b3;font-size:11px;line-height:1}.edit:hover{color:#165c7d}
@@ -793,7 +797,7 @@ function layout(){var el=document.getElementById('tiles'),ms=(window.__s||{}).me
  var lines=1.12+(hasPx?.55:0);
  function calc(){var W=el.clientWidth,H=el.clientHeight,best={fs:0,c:1};
   for(var c=1;c<=n;c++){var r=Math.ceil(n/c),tw=(W-gap*(c-1))/c,th=(H-gap*(r-1))/r;
-   var fs=Math.min((tw-pad)/wId,(th-24)/lines,hasPx?(tw-pad)/(wPx*.55):1e9,30);
+   var fs=Math.min((tw-pad)/wId,(th-30)/lines,hasPx?(tw-pad)/(wPx*.55):1e9,30);
    if(fs>best.fs+.01)best={fs:fs,c:c};}
   return best;}
  var best=calc(),tries=0;
@@ -809,7 +813,7 @@ document.getElementById('qv').textContent=s.stats.quorum?'YES':'NO';document.get
 var b=document.getElementById('banner');b.textContent=s.result.label;b.className='banner '+s.result.status;
 var VT={for:'FOR',against:'AGAINST',pending:'NOT VOTED',proxy:'PROXY',abstain:'ABSTAIN',absent:'ABSENT'};
 function bt(id,k,l,cur){return '<button class="mv'+(cur===k?' on '+k:'')+'" data-mv="'+k+'" data-id="'+id+'">'+l+'</button>';}
-document.getElementById('tiles').innerHTML=s.members.map(function(m){var id=encodeURIComponent(m.id),cur=(s.mv||{})[m.id]||'';return '<div class="tile '+m.vote+(m.present?'':(m.vote==='absent'?' absent':' absent-voted'))+'" title="'+esc(m.id)+(m.manual?' (vote entered manually)':'')+'"><div class="mt-top"><input type="checkbox" data-att="'+id+'" '+(m.present?'checked':'')+'><span class="vt">'+(VT[m.vote]||'')+'</span>'+(m.manual?'<span class="mb" title="Vote entered manually">M</span>':'')+'<span class="edit" data-edit="'+id+'" title="Edit name">✎</span></div><div class="tid'+(m.duplicate?' dup':'')+'">'+esc(m.id)+'</div>'+(m.proxy&&m.proxyName?'<div class="mt-proxy">Proxy: '+esc(m.proxyName)+'</div>':'')+'<div class="mt-btns">'+bt(id,'for','F',cur)+bt(id,'against','A',cur)+(s.stats.abstain_on?bt(id,'abstain','AB',cur):'')+'<button class="mv clr" title="Clear vote (lets them vote again)" data-clr data-id="'+id+'" style="width:24px;margin-left:auto">\u2715</button></div></div>';}).join('');layout();});
+document.getElementById('tiles').innerHTML=s.members.map(function(m){var id=encodeURIComponent(m.id),cur=(s.mv||{})[m.id]||'';return '<div class="tile '+m.vote+(m.present?'':(m.vote==='absent'?' absent':' absent-voted'))+'" title="'+esc(m.id)+(m.manual?' (vote entered manually)':'')+'"><div class="mt-top"><label class="ck"><input type="checkbox" data-att="'+id+'" '+(m.present?'checked':'')+'></label><span class="vt">'+(VT[m.vote]||'')+'</span>'+(m.manual?'<span class="mb" title="Vote entered manually">M</span>':'')+'<span class="edit" data-edit="'+id+'" title="Edit name">✎</span></div><div class="tid'+(m.duplicate?' dup':'')+'">'+esc(m.id)+'</div>'+(m.proxy&&m.proxyName?'<div class="mt-proxy">Proxy: '+esc(m.proxyName)+'</div>':'')+'<div class="mt-btns">'+bt(id,'for','F',cur)+bt(id,'against','A',cur)+(s.stats.abstain_on?bt(id,'abstain','AB',cur):'')+'<button class="mv clr" title="Clear vote (lets them vote again)" data-clr data-id="'+id+'" style="width:24px;margin-left:auto">\u2715</button></div></div>';}).join('');layout();});
 function send(o){o.mvcmd=1;if(window.opener&&!window.opener.closed)window.opener.postMessage(o,'*');}
 var tl=document.getElementById('tiles');
 tl.addEventListener('click',function(e){var cb=e.target.closest('[data-clr]');if(cb){send({act:'clear',id:decodeURIComponent(cb.dataset.id)});return;}var b=e.target.closest('[data-mv]');if(b){send({act:'manual',id:decodeURIComponent(b.dataset.id),kind:b.dataset.mv});return;}var ed=e.target.closest('[data-edit]');if(ed){var id=decodeURIComponent(ed.dataset.edit),m=((window.__s||{}).members||[]).filter(function(x){return x.id===id;})[0];if(!m)return;var f=prompt('First name',m.first);if(f===null)return;var l=prompt('Last name',m.last);if(l===null)return;if(!f.trim()||!l.trim()){alert('First and last name cannot be empty.');return;}send({act:'rename',id:id,first:f.trim(),last:l.trim()});}});
