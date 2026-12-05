@@ -119,6 +119,7 @@ function usedKeys(){
 let listOpen=false,actIdx=-1,shown=[];
 function matches(m,q){if(!q)return true;return [m.key,key(m.first),key(m.last),key(m.first+' '+m.last),key(m.last+' '+m.first)].some(x=>x&&x.includes(q));}
 function attTag(m){const pr=meta&&meta.present;if(!Array.isArray(pr))return '';const p=pr.indexOf(m.key)>=0;return '<span class="att '+(p?'p':'a')+'">'+(p?'Present':'Absent')+'</span>';}
+function attRank(m){const pr=meta&&meta.present;return Array.isArray(pr)&&pr.indexOf(m.key)<0?1:0;}
 function applyClears(){const c=meta&&meta.cleared;if(!Array.isArray(c))return;const mid=meta.motionId||'';c.forEach(e=>{if(doneClears.has(e))return;doneClears.add(e);const k=String(e).split('@')[0];localUsed.delete(k);try{const s=votedSet();if(s.delete(cid+'|'+mid+'|'+k))localStorage.setItem('mv_voted',JSON.stringify(Array.from(s)));}catch(_){}});}
 function renderList(){
   const ul=$('vlist'),q=key($('vid').value),used=usedKeys();
@@ -127,7 +128,7 @@ function renderList(){
   if(!rosterReady)rows=['<li class="msg">Loading the member list…</li>'];
   else if(!roster.length)rows=['<li class="msg">No member list yet. Please wait or ask the organizer.</li>'];
   else{
-    shown=roster.filter(m=>!(open&&used.has(m.key))&&matches(m,q)).sort((a,b)=>full(a).toLowerCase().localeCompare(full(b).toLowerCase()));
+    shown=roster.filter(m=>!(open&&used.has(m.key))&&matches(m,q)).sort((a,b)=>(attRank(a)-attRank(b))||full(a).toLowerCase().localeCompare(full(b).toLowerCase()));
     if(actIdx>=shown.length)actIdx=shown.length-1;
     if(shown.length)rows=shown.map((m,i)=>'<li role="option" data-k="'+esc(m.key)+'" class="'+(i===actIdx?'act':'')+'">'+'<span>'+esc(full(m))+'</span>'+attTag(m)+'</li>');
     else if(open&&roster.every(m=>used.has(m.key)))rows=['<li class="msg">Every member has already voted.</li>'];
