@@ -212,7 +212,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 42</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 45</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -528,12 +528,12 @@ function effectiveLink(){if(!/^https?:/.test(location.protocol))return '';let u;
 function qrWhy(){if(!fbUser)return 'Sign in first.';if(!cid||!fbCommitteeOk)return codeFail?'Your voting code could not be set up ('+codeFail+').':'Your voting code is still being set up.';if(!effectiveLink())return 'This page was opened from a file. Open it from your website address, or paste the voting page link into Settings.';return 'The QR code could not be made ('+(qrErr||'unknown reason')+').';}
 function exportVotes(){const s=compute();
   const com=committeeNo.trim(),title=($('title').value||s.motion.title||'').trim(),desc=($('description').value||s.motion.description||'').trim();
-  const firstMs={};fbVotes.slice().sort((a,b)=>a.ms-b.ms).forEach(v=>{if(!(v.target in firstMs))firstMs[v.target]=v.ms;});
-  const rows=[['Committee number','Motion title','Motion details','Member (Last, First)','Vote','Entered','Proxy / alternate','Time']];
+  const firstMs={},rat={};fbVotes.slice().sort((a,b)=>a.ms-b.ms).forEach(v=>{if(!(v.target in firstMs)){firstMs[v.target]=v.ms;rat[v.target]=(v.vote==='against'&&v.comment)?v.comment:'';}});
+  const rows=[['Committee number','Motion title','Motion details','Member (Last, First)','Vote','Rationale (against only)','Entered','Proxy / alternate','Time']];
   s.members.forEach(m=>{if(!['for','against','abstain'].includes(m.vote))return;
-    const ms=firstMs[fkey(m.id)];
-    rows.push([com,title,desc,m.id,vlabel(m.vote),m.manual?'Manual by operator':'Online',m.proxy?m.proxyName:'',(!m.manual&&ms)?new Date(ms).toLocaleString():'']);});
-  s.unmatched.forEach(u=>rows.push([com,title,desc,u.g+' (not on the roster)',String(u.vote||'').toUpperCase(),'Online',u.f&&u.f!==u.g?u.f:'','']));
+    const k=fkey(m.id),ms=firstMs[k];
+    rows.push([com,title,desc,m.id,vlabel(m.vote),(!m.manual&&m.vote==='against')?(rat[k]||''):'',m.manual?'Manual by operator':'Online',m.proxy?m.proxyName:'',(!m.manual&&ms)?new Date(ms).toLocaleString():'']);});
+  s.unmatched.forEach(u=>rows.push([com,title,desc,u.g+' (not on the roster)',String(u.vote||'').toUpperCase(),'','Online',u.f&&u.f!==u.g?u.f:'','']));
   if(rows.length<2){showToast('No votes to export yet');return;}
   downloadBlob(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),(snapFileName().replace(/\.png$/,'')||'votes')+' - votes.csv');showToast('Votes exported ('+(rows.length-1)+')');}
 function sortMembers(list){if(sortMode==='pasted')return list;const k=sortMode==='first'?(m=>[m.first,m.last]):(m=>[m.last,m.first]);const c=(a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:'base'});return list.slice().sort((a,b)=>{const x=k(a),y=k(b);return c(x[0],y[0])||c(x[1],y[1]);});}
@@ -880,7 +880,7 @@ window.FBAPI={
   publishPrivate:(cid,p)=>setDoc(doc(db,'committees',cid,'private','state'),p),
   publishMeta:(cid,m)=>setDoc(doc(db,'committees',cid,'meta','current'),m),
   publishRoster:(cid,r)=>setDoc(doc(db,'committees',cid,'roster','list'),r),
-  subscribeVotes:(cid,id,cb,er)=>onSnapshot(query(collection(db,'committees',cid,'votes'),where('motionId','==',id)),snap=>cb(snap.docs.map(d=>{const x=d.data();return {ms:(x.ts&&x.ts.toMillis)?x.ts.toMillis():Date.now(),target:x.target,voter:x.voter,vote:x.vote,proxyName:x.proxyName||''};})),er)
+  subscribeVotes:(cid,id,cb,er)=>onSnapshot(query(collection(db,'committees',cid,'votes'),where('motionId','==',id)),snap=>cb(snap.docs.map(d=>{const x=d.data();return {ms:(x.ts&&x.ts.toMillis)?x.ts.toMillis():Date.now(),target:x.target,voter:x.voter,vote:x.vote,proxyName:x.proxyName||'',comment:x.comment||''};})),er)
 };
 onAuthStateChanged(auth,u=>{if(window.onFbAuth)window.onFbAuth(u);});
 </script>
