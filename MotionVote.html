@@ -161,7 +161,7 @@ body.needlogin .layout{visibility:hidden}
 .mtile .check{display:inline-flex;align-items:center;justify-content:center;padding:6px;margin:-6px;cursor:pointer;border-radius:6px}
 .mtile .check input{width:22px;height:22px;cursor:pointer}
 .mtile .check:hover{background:rgba(22,92,125,.10)}
-table.ed tr.dup .ed-in{border-color:#d64545;background:#fdf0ef}
+table.ed tr.dup .ed-in{border-color:#e0a800;background:#fff8e6}
 </style>
 </head>
 <body class="needlogin">
@@ -226,7 +226,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 59</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 60</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -290,7 +290,7 @@ function pasteRender(){const box=$('pastePrev');if(!box)return;const text=$('pas
   const nNew=list.filter(m=>!have.has(keyFN(m))).length,nOld=list.length-nNew;let head;
   if(pasteMode==='add')head='<b>'+nNew+' new member'+(nNew===1?'':'s')+'</b> will be added'+(nOld?' \u00b7 '+nOld+' already on the roster (skipped)':'');
   else{const inList=new Set(list.map(keyFN)),removed=roster.filter(m=>!inList.has(keyFN(m))).length;head='<b>'+list.length+' member'+(list.length===1?'':'s')+'</b> after replacing \u00b7 '+nNew+' new \u00b7 '+nOld+' kept'+(removed?' \u00b7 <span class="pp-warn">'+removed+' removed</span>':'');}
-  if(parseDups)head+=' \u00b7 <span class="pp-warn">'+parseDups+' duplicate row'+(parseDups===1?'':'s')+' ignored</span>';
+  if(parseDups)head+=' \u00b7 <span class="pp-warn">'+parseDups+' duplicate row'+(parseDups===1?'':'s')+' will be ignored</span>';
   if(skipped.length)head+=' \u00b7 <span class="pp-warn">'+skipped.length+' line'+(skipped.length===1?'':'s')+' skipped</span>';
   if(multi)head+=' \u00b7 <span class="pp-warn">'+multi+' line'+(multi===1?' has':'s have')+' extra columns that are ignored</span>';
   const cnt={};list.forEach((m,i)=>{const k=fkey(idFor(m,i));cnt[k]=(cnt[k]||0)+1;});
@@ -299,19 +299,20 @@ function pasteRender(){const box=$('pastePrev');if(!box)return;const text=$('pas
    +list.map((m,i)=>{const id=idFor(m,i),isOld=have.has(keyFN(m));return '<tr><td class="n">'+(i+1)+'</td><td>'+esc(m.first)+'</td><td>'+esc(m.last)+'</td><td><span class="st '+(cnt[fkey(id)]>1?'dupst':(isOld?'old':'new'))+'">'+(cnt[fkey(id)]>1?'Duplicate name':(isOld?(pasteMode==='add'?'Already on roster':'Kept'):'New'))+'</span></td></tr>';}).join('')
    +'</tbody></table>'+(skipped.length?'<div class="pp-skip">Skipped: '+skipped.map(esc).join(' \u00b7 ')+'</div>':'')+'</div>';
   box.classList.remove('hidden');}
-function applyPaste(){const text=$('pasteArea').value;if(!text.trim())return;const list=parsePaste(text);if(parseDups)showToast(parseDups+' duplicate row'+(parseDups===1?'':'s')+' in the paste ignored');if(!list.length){showToast('No names found. Use two columns: first name, last name.');return;}
+function applyPaste(){const text=$('pasteArea').value;if(!text.trim())return;const list=parsePaste(text);if(!list.length){showToast('No names found. Use two columns: first name, last name.');return;}
   if(pasteMode==='add'){const have=new Set(roster.map(keyFN));if(!list.some(m=>!have.has(keyFN(m)))){showToast('Everyone pasted is already on the roster');return;}}
   const rows=pasteRowsFor(list),plan=planRoster(rows);
   if(pasteMode==='replace'&&roster.length){const inList=new Set(list.map(keyFN)),have0=new Set(roster.map(keyFN)),removed=roster.filter(x=>!inList.has(keyFN(x))),nNew0=list.filter(x=>!have0.has(keyFN(x))).length,kept0=list.length-nNew0;
     if(!confirm('Replace the current roster with the pasted list?\n\nCurrent roster: '+roster.length+' members\nPasted list: '+list.length+' members ('+kept0+' kept, '+nNew0+' new, '+removed.length+' removed)'+(removed.length?'\n\nWill be removed:\n'+removed.slice(0,8).map(x=>x.id).join('\n')+(removed.length>8?'\n\u2026and '+(removed.length-8)+' more':''):'')+'\n\nMembers who stay keep their attendance and manual votes. Continue?'))return;}
   if(!confirmIdChange(plan))return;
+  const dupNote=parseDups?' ('+parseDups+' duplicate'+(parseDups===1?'':'s')+' ignored)':'';
   const added=pasteMode==='add'?rows.length-roster.length:rows.length;rebuildRoster(rows);
-  editingRoster=false;pasteOpen=false;$('pasteArea').value='';pasteLast=null;pasteRender();render();showToast(pasteMode==='add'?added+' member'+(added===1?'':'s')+' added':'Roster applied ('+added+' members)');}
+  editingRoster=false;pasteOpen=false;$('pasteArea').value='';pasteLast=null;pasteRender();render();showToast((pasteMode==='add'?added+' member'+(added===1?'':'s')+' added':'Roster applied ('+added+' members)')+dupNote);}
 function edValid(){const v=[];edRows.forEach((r,i)=>{if(r.first.trim()&&r.last.trim())v.push(i);});return v;}
 function edIds(){const v=edValid(),cnt={};v.forEach(i=>{const k=fkey(edRows[i].last.trim()+', '+edRows[i].first.trim());cnt[k]=(cnt[k]||0)+1;});
   {const dupIdx=new Set(v.filter(i=>cnt[fkey(edRows[i].last.trim()+', '+edRows[i].first.trim())]>1));document.querySelectorAll('#edBody tr').forEach(tr=>tr.classList.toggle('dup',dupIdx.has(+tr.dataset.i)));}
   const dn=Object.values(cnt).filter(n=>n>1).length,partial=edRows.filter(r=>(r.first.trim()?1:0)+(r.last.trim()?1:0)===1).length;
-  $('edInfo').innerHTML=v.length+' member'+(v.length===1?'':'s')+(partial?' \u00b7 <span class="pp-warn">'+partial+' row'+(partial===1?' needs':'s need')+' both names</span>':'')+(dn?' \u00b7 <span class="pp-warn">'+dn+' duplicate name'+(dn===1?'':'s')+'</span>':'');}
+  $('edInfo').innerHTML=v.length+' member'+(v.length===1?'':'s')+(partial?' \u00b7 <span class="pp-warn">'+partial+' row'+(partial===1?' needs':'s need')+' both names</span>':'')+(dn?' \u00b7 <span class="pp-warn">'+dn+' duplicate name'+(dn===1?'':'s')+' (extras are removed when you save)</span>':'');}
 function renderEd(focusRow,focusField){$('edBody').innerHTML=edRows.map((r,i)=>'<tr data-i="'+i+'"><td class="n">'+(i+1)+'</td><td><input class="ed-in" data-f="first" value="'+esc(r.first)+'" autocomplete="off" spellcheck="false"></td><td><input class="ed-in" data-f="last" value="'+esc(r.last)+'" autocomplete="off" spellcheck="false"></td><td><button class="ed-x" data-del="'+i+'" title="Remove this member" tabindex="-1">\u2715</button></td></tr>').join('');edIds();
   if(focusRow!=null){const el=document.querySelector('#edBody tr[data-i="'+focusRow+'"] [data-f="'+(focusField||'first')+'"]');if(el)el.focus();}}
 function openEd(){edRows=rowsFromRoster();if(!edRows.length)edRows=[{first:'',last:'',orig:null}];edDirty=false;pasteOpen=false;editingRoster=true;renderEd();render();}
@@ -321,11 +322,11 @@ function edAdd(){edRows.push({first:'',last:'',orig:null});edDirty=true;renderEd
 function edTogglePaste(){pasteOpen=!pasteOpen;render();if(pasteOpen)$('pasteArea').focus();}
 function edSave(){const bad=edRows.findIndex(r=>(r.first.trim()?1:0)+(r.last.trim()?1:0)===1);
   if(bad>=0){showToast('Row '+(bad+1)+' needs both a first and a last name');const r=edRows[bad];renderEd(bad,r.first.trim()?'last':'first');return;}
-  {const dk={};edValid().forEach(i=>{const k=fkey(edRows[i].last.trim()+', '+edRows[i].first.trim());(dk[k]=dk[k]||[]).push(i);});const dd=Object.values(dk).find(a=>a.length>1);
-   if(dd){const r=edRows[dd[1]];showToast('Duplicate: '+r.last.trim()+', '+r.first.trim()+' is listed twice (rows '+(dd[0]+1)+' and '+(dd[1]+1)+'). Remove one to save.');renderEd(dd[1],'first');return;}}
-  const v=edValid();if(!v.length&&roster.length&&!confirm('Remove everyone from the roster?'))return;
+  const vAll=edValid(),seenE={};vAll.forEach(i=>{const k=fkey(edRows[i].last.trim()+', '+edRows[i].first.trim()),c=seenE[k];if(c===undefined||(!edRows[c].orig&&edRows[i].orig))seenE[k]=i;});
+  const keepE=new Set(Object.values(seenE)),v=vAll.filter(i=>keepE.has(i)),dropped=vAll.length-v.length;
+  if(!v.length&&roster.length&&!confirm('Remove everyone from the roster?'))return;
   const rows=v.map(i=>({first:edRows[i].first.trim(),last:edRows[i].last.trim(),orig:edRows[i].orig})),plan=planRoster(rows);if(!confirmIdChange(plan))return;
-  rebuildRoster(rows);editingRoster=false;pasteOpen=false;edDirty=false;render();showToast('Roster saved ('+rows.length+' members)');}
+  rebuildRoster(rows);editingRoster=false;pasteOpen=false;edDirty=false;render();showToast('Roster saved ('+rows.length+' members'+(dropped?', '+dropped+' duplicate'+(dropped===1?'':'s')+' removed':'')+')');}
 function edReorig(filled){const used=new Set(edRows.filter((r,i)=>!filled.has(i)&&r.orig).map(r=>r.orig));
   filled.forEach(i=>{const r=edRows[i],o=roster.find(x=>!used.has(norm(x.id))&&norm(x.first)===norm(r.first)&&norm(x.last)===norm(r.last));r.orig=o?norm(o.id):null;if(o)used.add(norm(o.id));});}
 document.addEventListener('DOMContentLoaded',()=>{const a=$('pasteArea');if(a)a.addEventListener('input',pasteRender);
