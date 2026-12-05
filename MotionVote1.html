@@ -103,7 +103,7 @@ h1,h2{margin:0;font-weight:650}h2{font-size:16px}
 .qrbig{position:fixed;inset:0;z-index:45;background:rgba(244,246,249,.985);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer}
 .qrbig img{max-width:82vmin;max-height:82vmin;background:#fff;padding:20px;border-radius:16px;border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.12);image-rendering:pixelated}
 .idnote{font-size:12.5px;color:var(--muted);margin:-4px 0 9px}.idnote b{color:var(--title)}
-#members.member-list{grid-template-columns:repeat(auto-fill,var(--mw,150px));justify-content:start;gap:8px;max-height:none;overflow:visible}
+#members.member-list{grid-template-columns:repeat(auto-fill,minmax(min(var(--mw,150px),100%),1fr));justify-content:stretch;gap:8px;max-height:none;overflow:visible}
 .unmatched{margin-top:0}
 .mtile{border:1px solid #dfe3ea;border-radius:10px;padding:6px 9px 8px;background:#f2f4f7;display:flex;flex-direction:column;gap:2px;min-width:0}
 .mtile.for{background:#e9f8f0;border-color:#1f9d63}.mtile.against{background:#fdf0ef;border-color:#d64545}.mtile.proxy{background:#edf3ff;border-color:#1f5eff}.mtile.abstain{background:#fff8e6;border-color:#c28a00}
@@ -139,7 +139,7 @@ table.pp td.n,table.pp th.n{width:36px;text-align:right;color:#98a2b3}.pp-skip{p
 .mtile{position:relative;padding:3px 8px 4px;gap:0;border-radius:9px;min-height:50px}
 .mt-top{min-height:15px;gap:6px}.mt-top input{width:14px;height:14px;margin:0}
 .man-badge{flex:none;display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:4px;background:#165c7d;color:#fff;font-size:10px;font-weight:800;line-height:1;cursor:help}
-.mtile .mt-id{display:block;margin-top:2px;font-size:15px;font-weight:800;line-height:1.1;white-space:nowrap;color:#0b0f19;letter-spacing:-.01em}
+.mtile .mt-id{display:block;overflow:hidden;text-overflow:ellipsis;margin-top:2px;font-size:15px;font-weight:800;line-height:1.1;white-space:nowrap;color:#0b0f19;letter-spacing:-.01em}
 .mt-id.dup{color:#7c3aed}
 .mtile.for .mt-id{color:#06371f}.mtile.against .mt-id{color:#5c0d05}.mtile.proxy .mt-id{color:#0f2466}.mtile.abstain .mt-id{color:#3f2c00}.mtile.absent .mt-id{color:#344054}
 .mtile .mt-proxy{line-height:1.2}
@@ -215,7 +215,7 @@ table.ed tr.dup .ed-in{border-color:#e0a800;background:#fff8e6}
   <section class="panel">
     <div class="panel-head"><h2>Attendance &amp; Membership</h2><span class="muted" id="presentCount">0 / 0 present</span></div>
     <div class="idnote">Each member picks their name from the list on the voting page.</div>
-    <div class="toolbar"><button class="btn small" onclick="allPresent(false)">Clear attendance</button><button class="btn small" onclick="exportAttendance()">Export attendance</button><button class="btn small" onclick="exportVotes()">Export votes</button><button class="btn small" onclick="editRoster()" id="editRosterBtn">Edit roster</button><select id="sortMode" class="sort-sel" onchange="setSort(this.value)" title="Sort roster"><option value="pasted">Sort: pasted order</option><option value="last">Sort: last name</option><option value="first">Sort: first name</option></select><div class="rsearch hidden" id="rsRow"><div class="rs-box"><input id="rosterSearch" type="search" placeholder="Search roster" autocomplete="off" spellcheck="false" aria-label="Search roster"><button type="button" class="rs-x hidden" id="rsClear" title="Clear search (Esc)" aria-label="Clear search">\u2715</button></div><span class="rs-n" id="rsCount"></span><button type="button" class="rs-clr2 hidden" id="rsClear2">Show everyone</button></div></div>
+    <div class="toolbar"><button class="btn small" onclick="allPresent(false)">Clear attendance</button><button class="btn small" onclick="exportAttendance()">Export attendance</button><button class="btn small" onclick="exportVotes()">Export votes</button><button class="btn small" onclick="editRoster()" id="editRosterBtn">Edit roster</button><select id="sortMode" class="sort-sel" onchange="setSort(this.value)" title="Sort roster"><option value="pasted">Sort: pasted order</option><option value="last">Sort: last name</option><option value="first">Sort: first name</option></select><div class="rsearch hidden" id="rsRow"><div class="rs-box"><input id="rosterSearch" type="search" placeholder="Search roster" autocomplete="off" spellcheck="false" aria-label="Search roster"><button type="button" class="rs-x hidden" id="rsClear" title="Clear search (Esc)" aria-label="Clear search">&#10005;</button></div><span class="rs-n" id="rsCount"></span><button type="button" class="rs-clr2 hidden" id="rsClear2">Show everyone</button></div></div>
     <div id="rosterEd" class="paste-box hidden"><div class="ed-top"><b>Edit roster</b><span class="muted" id="edInfo"></span></div><div class="pp-scroll"><table class="pp ed"><thead><tr><th class="n">#</th><th>First name</th><th>Last name</th><th></th></tr></thead><tbody id="edBody"></tbody></table></div><div class="paste-actions"><button class="btn small" onclick="edAdd()">+ Add row</button><button class="btn small" onclick="edTogglePaste()">Paste from Excel…</button><span style="flex:1"></span><button class="btn small" onclick="closeEd()">Cancel</button><button class="btn primary small" onclick="edSave()">Save changes</button></div><div class="muted" style="margin-top:6px">Click any name to change it; renaming keeps that member's attendance and manual vote. Press Enter to move down. You can also paste two columns from Excel into any cell.</div></div>
     <div id="pasteBox" class="paste-box hidden"><textarea id="pasteArea" placeholder="Paste two columns from Excel:
 John    Smith
@@ -237,7 +237,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 68</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 69</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -588,8 +588,14 @@ function closeSettings(){$('sp').classList.remove('open');$('spBack').classList.
 function toggleSettings(){$('sp').classList.contains('open')?closeSettings():openSettings();}
 function showQrBig(){const q=currentQR();if(!q){showToast(qrWhy());return;}$('qrBigImg').src=q;$('qrBig').classList.remove('hidden');}
 function hideQrBig(){$('qrBig').classList.add('hidden');}
-function fitTiles(){const el=$('members');let w=0;el.querySelectorAll('.mt-id,.mt-proxy').forEach(e=>{const r=document.createRange();r.selectNodeContents(e);w=Math.max(w,r.getBoundingClientRect().width);});const cols=Math.max(1,Math.floor((el.clientWidth+7)/(w+20+7))),avail=(el.clientWidth-7*(cols-1))/cols;
-el.style.setProperty('--mw',Math.min(Math.max(156,Math.ceil(w)+20),Math.min(320,Math.ceil(avail)))+'px');}
+// Narrowest tile that fits the longest name and the top row (with the widest status tag).
+// The grid then fits as many columns of that width as it can and stretches them to fill the row.
+function fitTiles(){const el=$('members'),tiles=el.querySelectorAll('.mtile');if(!tiles.length)return;const rw=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width;};
+  let nameW=0;el.querySelectorAll('.mt-id,.mt-proxy').forEach(e=>{nameW=Math.max(nameW,rw(e));});
+  const top=tiles[0].querySelector('.mt-top');let topW=0;if(top){const probe=document.createElement('span');probe.className='vote-tag pending';probe.textContent='NOT VOTED';probe.style.cssText='position:absolute;visibility:hidden;margin:0';top.appendChild(probe);const tagW=probe.getBoundingClientRect().width;probe.remove();
+    const gap=parseFloat(getComputedStyle(top).columnGap)||6,ow=e=>{if(!e)return 0;const c=getComputedStyle(e);return e.getBoundingClientRect().width+parseFloat(c.marginLeft)+parseFloat(c.marginRight);},badge=el.querySelector('.man-badge');topW=ow(top.querySelector('.check'))+tagW+ow(top.querySelector('.edit-btn'))+gap*2+(badge?ow(badge)+gap:0);}
+  const cs=getComputedStyle(tiles[0]),pad=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+parseFloat(cs.borderLeftWidth)+parseFloat(cs.borderRightWidth);
+  const need=Math.ceil(Math.max(nameW,topW)+pad+2);el.style.setProperty('--mw',Math.max(110,Math.min(need,320,el.clientWidth||need))+'px');}
 function setQR(file){if(!file||!file.type||!file.type.startsWith('image/'))return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,700/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);qrData=c.toDataURL('image/png');save();render();showToast('Your QR image will be used');};img.src=r.result;};r.readAsDataURL(file);}
 function clearQR(){qrData='';hideQrBig();save();render();showToast('Using the automatic QR code');}
 const QR=(function(){
