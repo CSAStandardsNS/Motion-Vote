@@ -163,6 +163,15 @@ body.needlogin .layout{visibility:hidden}
 .mtile .check:hover{background:rgba(22,92,125,.10)}
 table.ed tr.dup .ed-in{border-color:#e0a800;background:#fff8e6}
 #pasteBox .pmode{margin:12px 0 8px}
+.rsearch{display:flex;align-items:center;gap:10px;margin:10px 0 8px}
+.rsearch .rs-box{position:relative;flex:0 1 340px}
+.rsearch input{width:100%;box-sizing:border-box;padding:8px 36px 8px 12px;border:1px solid #c7ced8;border-radius:9px;font:inherit;font-size:14px;background:#fff}
+.rsearch input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(22,92,125,.14)}
+.rsearch input::-webkit-search-cancel-button{display:none}
+.rsearch .rs-x{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:26px;height:26px;border:0;border-radius:6px;background:#e4e7ec;color:#344054;font-size:13px;cursor:pointer;line-height:1}
+.rsearch .rs-x:hover{background:#d0d5dd}
+.rsearch .rs-n{font-size:13px;color:#667085}.rsearch .rs-n.none{color:#b42318;font-weight:700}
+.rsearch .rs-clr2{border:0;background:none;color:#165c7d;font-size:13px;font-weight:700;cursor:pointer;text-decoration:underline;padding:0}
 </style>
 </head>
 <body class="needlogin">
@@ -210,6 +219,7 @@ table.ed tr.dup .ed-in{border-color:#e0a800;background:#fff8e6}
     <div id="pasteBox" class="paste-box hidden"><textarea id="pasteArea" placeholder="Paste two columns from Excel:
 John    Smith
 Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="pmode"><label><input type="radio" name="pmode" value="replace" checked onchange="setPasteMode('replace')"> Replace roster</label><label><input type="radio" name="pmode" value="add" onchange="setPasteMode('add')"> Add to roster</label></div><div class="paste-actions"><button id="applyBtn" class="btn primary small" onclick="applyPaste()">Apply roster</button><button class="btn danger small" onclick="clearRoster()">Clear roster</button><span class="muted">Existing attendance is kept for unchanged names.</span></div></div>
+    <div class="rsearch hidden" id="rsRow"><div class="rs-box"><input id="rosterSearch" type="search" placeholder="Search roster\u2026 (name)" autocomplete="off" spellcheck="false" aria-label="Search roster"><button type="button" class="rs-x hidden" id="rsClear" title="Clear search (Esc)" aria-label="Clear search">\u2715</button></div><span class="rs-n" id="rsCount"></span><button type="button" class="rs-clr2 hidden" id="rsClear2">Show everyone</button></div>
     <div class="member-list" id="members"></div>
   </section>
 </main>
@@ -227,7 +237,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 63</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 64</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -659,6 +669,12 @@ async function clearVote(id){
   if(!confirm('Clear the vote for '+mem.id+'?\n\nIt will be removed from the count, and they will be able to vote again.'))return;
   try{if(online.length)await FBAPI.deleteVote(cid,motion.id+'_'+key);}catch(e){fbErr(e);return;}
   delete manualVotes[nk];clearedLog.push(key+'@'+Date.now());save();render();showToast('Vote cleared for '+mem.id);}
+function rsNorm(s){return String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();}
+function applyRosterFilter(){const inp=$('rosterSearch');if(!inp)return;const q=rsNorm(inp.value),tiles=Array.prototype.slice.call($('members').querySelectorAll('.mtile'));let shown=0;
+  tiles.forEach(t=>{const idEl=t.querySelector('.mt-id'),nm=idEl?idEl.textContent:'',p=nm.split(','),flip=p.length>1?p.slice(1).join(' ')+' '+p[0]:nm,hay=rsNorm(nm+' '+flip),ok=!q||q.split(' ').every(w=>hay.indexOf(w)>=0);t.style.display=ok?'':'none';if(ok)shown++;});
+  $('rsRow').classList.toggle('hidden',!tiles.length);$('rsClear').classList.toggle('hidden',!inp.value);$('rsClear2').classList.toggle('hidden',!(q&&!shown));
+  const c=$('rsCount');c.textContent=q?(shown?shown+' of '+tiles.length:'No members match'):'';c.className='rs-n'+(q&&!shown?' none':'');}
+function clearRosterSearch(focus){const inp=$('rosterSearch');inp.value='';applyRosterFilter();if(focus)inp.focus();}
 function setManual(id,kind){const key=norm(id);if(manualVotes[key]===kind)delete manualVotes[key];else manualVotes[key]=kind;save();render();}
 function render(){pasteRender();const s=compute(),st=s.stats,m=s.motion,res=s.result;
   $('abstainToggle').checked=abstainOn;$('dispBtnToggle').checked=dispBtnOn;$('saveMode').value=saveMode;$('folderRow').classList.toggle('hidden',saveMode!=='folder');$('formLink').value=effectiveLink();linkBtns();$('openDisplayBtn').classList.toggle('hidden',!dispBtnOn);$('sortMode').value=sortMode;{let cq='';try{cq=currentQR();}catch(e){qrErr=String(e&&e.message||e);}$('qrShowBtn').classList.toggle('hidden',!cq);const p=$('qrPrev');if(qrData){p.src=qrData;p.classList.remove('hidden');}else{p.removeAttribute('src');p.classList.add('hidden');}$('qrClear').classList.toggle('hidden',!qrData);}$('abstainRow').classList.toggle('hidden',!abstainOn);
@@ -670,7 +686,7 @@ function render(){pasteRender();const s=compute(),st=s.stats,m=s.motion,res=s.re
   $('sPresent').textContent=st.present;$('sQuorumReq').textContent=st.quorum_required;$('sQuorum').textContent=st.quorum?'YES':'NO';$('sQuorum').className='stat-num '+(st.quorum?'good':'bad');$('sRoster').textContent=st.roster;$('presentCount').textContent=st.present+' / '+st.roster+' present';
   $('tFor').textContent=st.for;$('tAgainst').textContent=st.against;$('tAbstain').textContent=st.abstain;$('tPending').textContent=st.pending;$('tProxy').textContent=st.proxies;$('result').className='result '+res.status;$('resultLabel').textContent=res.label;$('resultSub').textContent=sub(res.status,st);
   $('members').innerHTML=s.members.map(x=>{const k=esc(x.id),mv=manualVotes[norm(x.id)]||'';return `<div class="mtile ${x.vote} ${(!x.present&&x.vote!=='absent')?'absent-voted':''}" title="${esc(x.id)}${x.manual?' (vote entered manually)':''}"><div class="mt-top"><label class="check"><input type="checkbox" data-att="${k}" ${x.present?'checked':''}></label><span class="vote-tag ${x.vote}">${vlabel(x.vote)}</span>${x.manual?'<span class="man-badge" title="Vote entered manually by the operator">M</span>':''}<span class="edit-btn" title="Edit name" data-edit="${k}">✎</span></div><div class="mt-id ${x.duplicate?'dup':''}" title="${x.duplicate?'Duplicate: two members have exactly the same name':esc(x.id)}">${esc(x.id)}</div>${x.proxy&&x.proxyName?'<div class="mt-proxy">Proxy: '+esc(x.proxyName)+'</div>':''}<div class="mt-btns"><button class="mv ${mv==='for'?'on for':''}" title="Vote For on behalf" data-mv="for" data-id="${k}">F</button><button class="mv ${mv==='against'?'on against':''}" title="Vote Against on behalf" data-mv="against" data-id="${k}">A</button>${abstainOn?`<button class="mv ${mv==='abstain'?'on abstain':''}" title="Abstain on behalf" data-mv="abstain" data-id="${k}">AB</button>`:''}<button class="mv clr" title="Clear this member's vote (lets them vote again)" data-clr data-id="${k}">&#10005;</button></div></div>`;}).join('')||'<div class="empty">No roster loaded. Click Edit roster to paste the first and last names from Excel.</div>';
-  fitTiles();$('pasteBox').classList.toggle('hidden',!(pasteOpen||roster.length===0));$('rosterEd').classList.toggle('hidden',!editingRoster);$('editRosterBtn').textContent=editingRoster?'Close editor':'Edit roster';
+  fitTiles();applyRosterFilter();$('pasteBox').classList.toggle('hidden',!(pasteOpen||roster.length===0));$('rosterEd').classList.toggle('hidden',!editingRoster);$('editRosterBtn').textContent=editingRoster?'Close editor':'Edit roster';
   const ub=$('unmatchedBox');if(s.unmatched.length){ub.classList.remove('hidden');ub.innerHTML='<h3>Unmatched responses</h3>'+s.unmatched.map(u=>`<div>${esc(u.f)}${u.g?' / '+esc(u.g):''} — ${esc(u.vote)}</div>`).join('');}else{ub.classList.add('hidden');}pushDisplay(s);}
 function setAtt(id,p){attendance[norm(id)]=p;save();render();}
 function allPresent(p){roster.forEach(m=>attendance[norm(m.id)]=p);save();render();}
@@ -832,6 +848,7 @@ tl.addEventListener('change',function(e){var c=e.target.closest('[data-att]');if
 <\/script></body></html>`;
 function openDisplay(){displayWin=window.open('','motionDisplay','width=1400,height=900');if(!displayWin){alert('Allow pop-ups for this page to open the display.');return;}displayWin.document.open();displayWin.document.write(displayDoc);displayWin.document.close();setTimeout(()=>pushDisplay(compute()),600);}
 function pushDisplay(s){if(!fbUser){const keep=roster;roster=[];try{s=compute();}finally{roster=keep;}}if(displayWin&&!displayWin.closed)displayWin.postMessage(Object.assign({},s,{qr:currentQR(),mv:Object.fromEntries(s.members.map(m=>[m.id,manualVotes[norm(m.id)]||'']))}),'*');}
+(function(){const si=$('rosterSearch');si.addEventListener('input',applyRosterFilter);si.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();clearRosterSearch(false);si.blur();}});$('rsClear').addEventListener('click',()=>clearRosterSearch(true));$('rsClear2').addEventListener('click',()=>clearRosterSearch(true));})();
 (function(){const ml=$('members');ml.addEventListener('click',e=>{const cl=e.target.closest('[data-clr]');if(cl){clearVote(cl.dataset.id);return;}const b=e.target.closest('[data-mv]');if(b){setManual(b.dataset.id,b.dataset.mv);return;}const ed=e.target.closest('[data-edit]');if(ed)editMember(ed.dataset.edit);});ml.addEventListener('change',e=>{const c=e.target.closest('[data-att]');if(c)setAtt(c.dataset.att,c.checked);});})();
 (function(){const d=$('qrDrop');['dragenter','dragover'].forEach(n=>d.addEventListener(n,e=>{e.preventDefault();d.classList.add('over');}));['dragleave','drop'].forEach(n=>d.addEventListener(n,e=>{e.preventDefault();d.classList.remove('over');}));d.addEventListener('drop',e=>setQR(e.dataTransfer.files[0]));$('qrFile').addEventListener('change',e=>{setQR(e.target.files[0]);e.target.value='';});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!confirmOpen){if(!$('qrBig').classList.contains('hidden'))hideQrBig();else closeSettings();}});})();
 tabBeat();setInterval(tabBeat,TAB_MS);
