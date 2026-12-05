@@ -172,6 +172,8 @@ table.ed tr.dup .ed-in{border-color:#e0a800;background:#fff8e6}
 .rsearch .rs-x:hover{background:#d0d5dd}
 .rsearch .rs-n{flex:none;font-size:13px;color:#667085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
 .rsearch .rs-n.none{color:#b42318;font-weight:700}
+.rsearch .rs-none{position:absolute;left:2px;top:calc(100% + 5px);display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:13px;font-weight:700;color:#b42318;z-index:2}
+#members.rs-empty{min-height:26px}
 .rsearch .rs-clr2{flex:none;border:0;background:none;color:#165c7d;font-size:13px;font-weight:700;cursor:pointer;text-decoration:underline;padding:0}
 </style>
 </head>
@@ -215,7 +217,7 @@ table.ed tr.dup .ed-in{border-color:#e0a800;background:#fff8e6}
   <section class="panel">
     <div class="panel-head"><h2>Attendance &amp; Membership</h2><span class="muted" id="presentCount">0 / 0 present</span></div>
     <div class="idnote">Each member picks their name from the list on the voting page.</div>
-    <div class="toolbar"><button class="btn small" onclick="allPresent(false)">Clear attendance</button><button class="btn small" onclick="exportAttendance()">Export attendance</button><button class="btn small" onclick="exportVotes()">Export votes</button><button class="btn small" onclick="editRoster()" id="editRosterBtn">Edit roster</button><select id="sortMode" class="sort-sel" onchange="setSort(this.value)" title="Sort roster"><option value="pasted">Sort: pasted order</option><option value="last">Sort: last name</option><option value="first">Sort: first name</option></select><div class="rsearch hidden" id="rsRow"><div class="rs-box"><input id="rosterSearch" type="search" placeholder="Search roster" autocomplete="off" spellcheck="false" aria-label="Search roster"><button type="button" class="rs-x hidden" id="rsClear" title="Clear search (Esc)" aria-label="Clear search">&#10005;</button></div><span class="rs-n" id="rsCount"></span><button type="button" class="rs-clr2 hidden" id="rsClear2">Show everyone</button></div></div>
+    <div class="toolbar"><button class="btn small" onclick="allPresent(false)">Clear attendance</button><button class="btn small" onclick="exportAttendance()">Export attendance</button><button class="btn small" onclick="exportVotes()">Export votes</button><button class="btn small" onclick="editRoster()" id="editRosterBtn">Edit roster</button><select id="sortMode" class="sort-sel" onchange="setSort(this.value)" title="Sort roster"><option value="pasted">Sort: pasted order</option><option value="last">Sort: last name</option><option value="first">Sort: first name</option></select><div class="rsearch hidden" id="rsRow"><div class="rs-box"><input id="rosterSearch" type="search" placeholder="Search roster" autocomplete="off" spellcheck="false" aria-label="Search roster"><button type="button" class="rs-x hidden" id="rsClear" title="Clear search (Esc)" aria-label="Clear search">&#10005;</button><div class="rs-none hidden" id="rsNone" role="status"><span>No members match</span><button type="button" class="rs-clr2" id="rsClear2">Show everyone</button></div></div><span class="rs-n" id="rsCount"></span></div></div>
     <div id="rosterEd" class="paste-box hidden"><div class="ed-top"><b>Edit roster</b><span class="muted" id="edInfo"></span></div><div class="pp-scroll"><table class="pp ed"><thead><tr><th class="n">#</th><th>First name</th><th>Last name</th><th></th></tr></thead><tbody id="edBody"></tbody></table></div><div class="paste-actions"><button class="btn small" onclick="edAdd()">+ Add row</button><button class="btn small" onclick="edTogglePaste()">Paste from Excel…</button><span style="flex:1"></span><button class="btn small" onclick="closeEd()">Cancel</button><button class="btn primary small" onclick="edSave()">Save changes</button></div><div class="muted" style="margin-top:6px">Click any name to change it; renaming keeps that member's attendance and manual vote. Press Enter to move down. You can also paste two columns from Excel into any cell.</div></div>
     <div id="pasteBox" class="paste-box hidden"><textarea id="pasteArea" placeholder="Paste two columns from Excel:
 John    Smith
@@ -237,7 +239,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 69</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 70</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -679,8 +681,8 @@ async function clearVote(id){
 function rsNorm(s){return String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();}
 function applyRosterFilter(){const inp=$('rosterSearch');if(!inp)return;const q=rsNorm(inp.value),tiles=Array.prototype.slice.call($('members').querySelectorAll('.mtile'));let shown=0;
   tiles.forEach(t=>{const idEl=t.querySelector('.mt-id'),nm=idEl?idEl.textContent:'',p=nm.split(','),flip=p.length>1?p.slice(1).join(' ')+' '+p[0]:nm,hay=rsNorm(nm+' '+flip),ok=!q||q.split(' ').every(w=>hay.indexOf(w)>=0);t.style.display=ok?'':'none';if(ok)shown++;});
-  $('rsRow').classList.toggle('hidden',!tiles.length);$('rsClear').classList.toggle('hidden',!inp.value);$('rsClear2').classList.toggle('hidden',!(q&&!shown));
-  const c=$('rsCount');c.textContent=q?(shown?shown+' of '+tiles.length:'No members match'):'';c.className='rs-n'+(q&&!shown?' none':'');}
+  $('rsRow').classList.toggle('hidden',!tiles.length);$('rsClear').classList.toggle('hidden',!inp.value);const none=!!(q&&!shown);$('rsNone').classList.toggle('hidden',!none);$('members').classList.toggle('rs-empty',none);
+  $('rsCount').textContent=q&&shown?shown+' of '+tiles.length:'';}
 function clearRosterSearch(focus){const inp=$('rosterSearch');inp.value='';applyRosterFilter();if(focus)inp.focus();}
 function setManual(id,kind){const key=norm(id);if(manualVotes[key]===kind)delete manualVotes[key];else manualVotes[key]=kind;save();render();}
 function render(){pasteRender();const s=compute(),st=s.stats,m=s.motion,res=s.result;
