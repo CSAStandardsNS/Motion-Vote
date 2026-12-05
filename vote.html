@@ -24,7 +24,7 @@ input:focus{outline:2px solid rgba(22,92,125,.35);border-color:var(--teal)}
 .clist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;margin:0;padding:4px;list-style:none;background:#fff;border:1px solid #c7ced8;border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.18);max-height:min(300px,45vh);overflow:auto}.clist[hidden]{display:none}
 .clist li{padding:12px 10px;border-radius:7px;cursor:pointer;font-size:17px;font-weight:700;color:var(--ink)}.clist li.act,.clist li:hover{background:#e8f3f8}.clist li.msg{cursor:default;color:var(--muted);font-size:14px;font-weight:400}.clist li.msg:hover{background:none}
 #ratBox{margin-top:14px;padding:12px;border:2px solid #d64545;border-radius:12px;background:#fff7f6}#ratBox label{margin-top:0}
-#rat{width:100%;font-size:16px;padding:11px 12px;border:1px solid #c7ced8;border-radius:10px;font-family:inherit;background:#fff;resize:vertical;box-sizing:border-box}
+#rat{width:100%;font-size:16px;line-height:1.35;padding:11px 12px;border:1px solid #c7ced8;border-radius:10px;font-family:inherit;background:#fff;resize:vertical;box-sizing:border-box;overflow:hidden;min-height:96px}
 .ratgo{width:100%;margin-top:10px;font-size:19px;font-weight:800;padding:14px;border-radius:12px;border:0;background:#d64545;color:#fff;cursor:pointer;font-family:inherit}.ratgo:disabled{opacity:.4;cursor:not-allowed}
 .ratcancel{width:100%;margin-top:8px;font-size:15px;font-weight:700;padding:10px;border-radius:12px;border:1px solid #c7ced8;background:#fff;color:#475467;cursor:pointer;font-family:inherit}
 .final{font-size:13px;font-weight:700;color:#8a6100;background:#fff8e6;border:1px solid #e0c36a;border-radius:8px;padding:8px 10px;margin-top:12px}
@@ -45,7 +45,7 @@ input:focus{outline:2px solid rgba(22,92,125,.35);border-color:var(--teal)}
 <input id="prox" autocomplete="off" autocapitalize="words" placeholder="Leave blank if the member is voting themselves"><div class="who" id="pwho"></div>
 <div class="final">The first vote for a member is final. It cannot be changed once submitted.</div>
 <div class="btns"><button class="vb for" data-v="for" disabled>FOR</button><button class="vb against" data-v="against" disabled>AGAINST</button><button class="vb abstain" data-v="abstain" id="abBtn" style="display:none" disabled>ABSTAIN</button></div>
-<div id="ratBox" style="display:none"><label for="rat">Rationale for voting against (optional)</label><textarea id="rat" rows="5" maxlength="1000" placeholder="Please provide the reason(s) for your vote against the motion. While this is optional, your feedback may assist the committee in understanding and addressing concerns. You may also provide your rationale later by emailing the PM."></textarea><button type="button" class="ratgo" id="ratGo">SUBMIT AGAINST</button><button type="button" class="ratcancel" id="ratCancel">Cancel</button></div>
+<div id="ratBox" style="display:none"><label for="rat">Rationale for voting against (optional)</label><textarea id="rat" rows="4" maxlength="1000" placeholder="Please provide the reason(s) for your vote against the motion. While this is optional, your feedback may assist the committee in understanding and addressing concerns. You may also provide your rationale later by emailing the PM."></textarea><button type="button" class="ratgo" id="ratGo">SUBMIT AGAINST</button><button type="button" class="ratcancel" id="ratCancel">Cancel</button></div>
 <div class="err" id="err"></div></div>
 <div class="card done" id="done"><b id="doneT">Vote recorded</b><div id="doneS" class="hint"></div></div>
 </div>
@@ -181,8 +181,11 @@ async function castVote(v,rat){
   }
   busy=false;refresh();
 }
-function showRat(){$('ratBox').style.display='';$('rat').focus();$('ratBox').scrollIntoView({behavior:'smooth',block:'center'});}
+function fitRat(){const t=$('rat');if(!t||$('ratBox').style.display==='none')return;const v=t.value;if(!v)t.value=t.placeholder;t.style.height='auto';const extra=t.offsetHeight-t.clientHeight;const h=t.scrollHeight+extra+2;t.value=v;t.style.height=Math.max(96,h)+'px';}
+function showRat(){$('ratBox').style.display='';fitRat();$('rat').focus();$('ratBox').scrollIntoView({behavior:'smooth',block:'center'});}
 function hideRat(){$('ratBox').style.display='none';}
+$('rat').addEventListener('input',fitRat);
+window.addEventListener('resize',fitRat);
 document.querySelectorAll('.vb').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.v==='against'){showRat();return;}hideRat();castVote(b.dataset.v,'');}));
 $('ratGo').addEventListener('click',()=>castVote('against',$('rat').value.trim().slice(0,1000)));
 $('ratCancel').addEventListener('click',()=>{hideRat();$('rat').value='';});
