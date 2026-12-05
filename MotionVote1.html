@@ -239,7 +239,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 70</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 71</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -786,7 +786,7 @@ html,body{height:100%}
 body{margin:0;background:#f4f6f9;color:#18202b;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding:10px 16px 12px;box-sizing:border-box;height:100vh;display:flex;flex-direction:column;overflow:hidden}
 .eyebrow{font-family:Arial,Helvetica,sans-serif;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#165c7d;font-weight:700}
 h1{margin:2px 0 0;font-size:clamp(18px,1.8vw,26px);line-height:1.15;font-weight:800;letter-spacing:-.2px;color:#165c7d}
-.desc{color:#111827;font-size:clamp(23px,2.9vw,42px);line-height:1.12;font-weight:700;margin-top:4px;max-width:1700px;white-space:pre-wrap;overflow-wrap:anywhere}
+.desc{color:#111827;font-size:clamp(20px,2.5vw,36px);line-height:1.12;font-weight:700;margin-top:4px;max-width:1700px;white-space:pre-wrap;overflow-wrap:anywhere}
 .desc.none{color:#8a6100;font-size:clamp(16px,1.6vw,22px);font-weight:700}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:8px;flex:none}
 .topr{display:flex;align-items:center;gap:14px;flex:none}.dlogo{height:36px;width:auto;max-width:220px;display:block}
