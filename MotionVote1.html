@@ -57,7 +57,7 @@ h1,h2{margin:0;font-weight:650}h2{font-size:16px}
 .paste-box textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:7px;padding:9px;font-family:inherit;font-size:14px}
 .paste-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .paste-actions .btn{flex:none}.paste-actions .muted{flex:1;min-width:140px}
-.member-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:3px;max-height:calc(100vh - 205px);overflow:auto;padding-right:3px}
+.member-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--mw,180px),1fr));gap:7px;max-height:calc(100vh - 205px);overflow:auto;padding-right:3px;justify-content:center}
 .check input{width:14px;height:14px;accent-color:var(--accent);cursor:pointer;margin:0}
 .proxy-name{color:#1f5eff}
 .edit-btn{font-size:11px;color:#98a2b3;cursor:pointer;padding:0 2px;line-height:1}.edit-btn:hover{color:var(--accent)}
@@ -163,15 +163,16 @@ body.needlogin .layout{visibility:hidden}
 .mtile .check:hover{background:rgba(22,92,125,.10)}
 table.ed tr.dup .ed-in{border-color:#e0a800;background:#fff8e6}
 #pasteBox .pmode{margin:12px 0 8px}
-.rsearch{display:flex;align-items:center;gap:10px;margin:0}
-.rsearch .rs-box{position:relative;flex:0 1 220px}
+.rsearch{display:flex;align-items:center;gap:10px;margin:0;min-width:0}
+.rsearch .rs-box{position:relative;flex:0 1 220px;min-width:0}
 .rsearch input{width:100%;box-sizing:border-box;padding:8px 36px 8px 12px;border:1px solid #c7ced8;border-radius:9px;font:inherit;font-size:14px;background:#fff}
 .rsearch input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(22,92,125,.14)}
 .rsearch input::-webkit-search-cancel-button{display:none}
 .rsearch .rs-x{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:26px;height:26px;border:0;border-radius:6px;background:#e4e7ec;color:#344054;font-size:13px;cursor:pointer;line-height:1}
 .rsearch .rs-x:hover{background:#d0d5dd}
-.rsearch .rs-n{font-size:13px;color:#667085}.rsearch .rs-n.none{color:#b42318;font-weight:700}
-.rsearch .rs-clr2{border:0;background:none;color:#165c7d;font-size:13px;font-weight:700;cursor:pointer;text-decoration:underline;padding:0}
+.rsearch .rs-n{flex:none;font-size:13px;color:#667085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.rsearch .rs-n.none{color:#b42318;font-weight:700}
+.rsearch .rs-clr2{flex:none;border:0;background:none;color:#165c7d;font-size:13px;font-weight:700;cursor:pointer;text-decoration:underline;padding:0}
 </style>
 </head>
 <body class="needlogin">
@@ -236,7 +237,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 67</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 68</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
