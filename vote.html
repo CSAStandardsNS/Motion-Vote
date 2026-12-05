@@ -45,7 +45,7 @@ input:focus{outline:2px solid rgba(22,92,125,.35);border-color:var(--teal)}
 <input id="prox" autocomplete="off" autocapitalize="words" placeholder="Leave blank if the member is voting themselves"><div class="who" id="pwho"></div>
 <div class="final">The first vote for a member is final. It cannot be changed once submitted.</div>
 <div class="btns"><button class="vb for" data-v="for" disabled>FOR</button><button class="vb against" data-v="against" disabled>AGAINST</button><button class="vb abstain" data-v="abstain" id="abBtn" style="display:none" disabled>ABSTAIN</button></div>
-<div id="ratBox" style="display:none"><label for="rat">Rationale for voting against (optional)</label><textarea id="rat" rows="4" maxlength="1000" placeholder="You may explain your reasons. This is optional."></textarea><button type="button" class="ratgo" id="ratGo">SUBMIT AGAINST</button><button type="button" class="ratcancel" id="ratCancel">Cancel</button></div>
+<div id="ratBox" style="display:none"><label for="rat">Rationale for voting against (optional)</label><textarea id="rat" rows="5" maxlength="1000" placeholder="Please provide the reason(s) for your vote against the motion. While this is optional, your feedback may assist the committee in understanding and addressing concerns. You may also provide your rationale later by emailing the PM."></textarea><button type="button" class="ratgo" id="ratGo">SUBMIT AGAINST</button><button type="button" class="ratcancel" id="ratCancel">Cancel</button></div>
 <div class="err" id="err"></div></div>
 <div class="card done" id="done"><b id="doneT">Vote recorded</b><div id="doneS" class="hint"></div></div>
 </div>
@@ -186,5 +186,6 @@ function hideRat(){$('ratBox').style.display='none';}
 document.querySelectorAll('.vb').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.v==='against'){showRat();return;}hideRat();castVote(b.dataset.v,'');}));
 $('ratGo').addEventListener('click',()=>castVote('against',$('rat').value.trim().slice(0,1000)));
 $('ratCancel').addEventListener('click',()=>{hideRat();$('rat').value='';});
+if(cid)$('rat').placeholder='Please provide the reason(s) for your vote against the motion. While this is optional, your feedback may assist the committee in understanding and addressing concerns. You may also provide your rationale later by emailing the PM at '+cid+'@csastandards.org.';
 refresh();
 </script></body></html>
