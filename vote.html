@@ -72,7 +72,7 @@ const cid=String(new URLSearchParams(location.search).get('c')||'').trim().toLow
 let meta=null,roster=[],busy=false,rosterReady=false;
 const full=m=>m.last+', '+m.first;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const localUsed=new Set();let localMotion='';
+const localUsed=new Set();const doneClears=new Set();let localMotion='';
 function find(v){
   const k=key(v);if(!k)return null;
   let hit=roster.find(m=>m.key===k);if(hit)return hit;
@@ -83,7 +83,7 @@ const idOf=v=>{const m=find(v);return m?m.key:key(v);};
 const votedKey=()=>cid+'|'+(meta&&meta.motionId||'')+'|'+idOf($('vid').value);
 const votedSet=()=>{try{return new Set(JSON.parse(localStorage.getItem('mv_voted')||'[]'));}catch(e){return new Set();}};
 function line(el,v,prefix){const m=find(v);if(m){el.className='who ok';el.textContent=prefix+full(m);}else{el.className='who';el.textContent='';}}
-function refresh(){
+function refresh(){ applyClears();
   const open=!!(meta&&meta.open&&meta.motionId);
   const p=$('pill');
   if(!cid){p.className='pill closed';p.textContent='MISSING CODE';$('mtitle').textContent='This voting link is incomplete';$('mdesc').textContent='Please use the full link or QR code from the meeting organizer.';document.querySelectorAll('.vb').forEach(b=>b.disabled=true);return;}
@@ -119,6 +119,7 @@ function usedKeys(){
 let listOpen=false,actIdx=-1,shown=[];
 function matches(m,q){if(!q)return true;return [m.key,key(m.first),key(m.last),key(m.first+' '+m.last),key(m.last+' '+m.first)].some(x=>x&&x.includes(q));}
 function attTag(m){const pr=meta&&meta.present;if(!Array.isArray(pr))return '';const p=pr.indexOf(m.key)>=0;return '<span class="att '+(p?'p':'a')+'">'+(p?'Present':'Absent')+'</span>';}
+function applyClears(){const c=meta&&meta.cleared;if(!Array.isArray(c))return;const mid=meta.motionId||'';c.forEach(e=>{if(doneClears.has(e))return;doneClears.add(e);const k=String(e).split('@')[0];localUsed.delete(k);try{const s=votedSet();if(s.delete(cid+'|'+mid+'|'+k))localStorage.setItem('mv_voted',JSON.stringify(Array.from(s)));}catch(_){}});}
 function renderList(){
   const ul=$('vlist'),q=key($('vid').value),used=usedKeys();
   const open=!!(meta&&meta.open&&meta.motionId);
