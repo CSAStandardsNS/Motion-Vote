@@ -264,7 +264,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Your voting code</label><span class="muted" id="cidNow">Not set</span><span class="muted">The part of your email address before the @.</span></div>
   <div class="opened-row"><label for="openedAt">Voting opened</label><input type="datetime-local" id="openedAt" onchange="setOpenedAt(this.value)"><span class="muted" id="openedNote"></span></div>
   <div class="link-row"><label for="formLink">Voting page link</label><div class="link-in"><input type="text" id="formLink" readonly onfocus="this.select()" autocomplete="off" spellcheck="false"><button class="btn small" onclick="copyFormLink()">Copy</button><button class="btn small link-go" onclick="openFormLink()">Open ↗</button></div></div>
-  <div class="qr-row"><label>QR code</label><p class="muted" style="margin:0;font-size:13px;line-height:1.4">Generated automatically from the voting page link when you click <b>Show QR Code</b>.</p></div>
+  <div class="qr-row"><label>QR code</label><p class="muted" style="margin:0 0 8px;font-size:13px;line-height:1.4">Generated automatically from the voting page link when you click <b>Show QR Code</b>.</p><button type="button" class="btn small" onclick="downloadQR()">Download QR code</button></div>
   <div class="abstain-row"><label><input type="checkbox" id="dispBtnToggle" onchange="setDispBtn(this.checked)"> Show the Open Display button</label><span class="muted">Turn off to hide it from the header.</span></div>
   <div class="abstain-row"><label><input type="checkbox" id="groupStatusToggle" onchange="setGroupByStatus(this.checked)"> Group members by attendance &amp; vote</label><span class="muted">On: present+voted, present+pending, absent+voted, absent. Off: Sort menu only (paste or A–Z).</span></div>
   <div class="opened-row"><label for="saveMode">Save reports</label><select id="saveMode" class="sort-sel" onchange="setSaveMode(this.value)"><option value="download">As a browser download</option><option value="folder">To a chosen folder</option></select><span class="muted">File name: committee, motion, date and time</span></div>
@@ -273,7 +273,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 83</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 84</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -728,6 +728,24 @@ function closeSettings(){$('sp').classList.remove('open');$('spBack').classList.
 function toggleSettings(){$('sp').classList.contains('open')?closeSettings():openSettings();}
 function showQrBig(){const q=currentQR();if(!q){showToast(qrWhy());return;}$('qrBigImg').src=q;$('qrBig').classList.remove('hidden');}
 function hideQrBig(){$('qrBig').classList.add('hidden');}
+async function downloadQR(){
+  const q=currentQR();
+  if(!q){showToast(qrWhy());return;}
+  const clean=v=>String(v||'').replace(/[\\\/:*?"<>|]+/g,'').replace(/\s+/g,' ').trim();
+  const base=(clean(committeeNo)+' '+(clean(cid)||'Motion Vote')+' QR').trim()||'Motion Vote QR';
+  try{
+    const res=await fetch(q);
+    const blob=await res.blob();
+    downloadBlob(blob,base+'.png');
+    showToast('QR code downloaded');
+  }catch(e){
+    try{
+      const a=document.createElement('a');a.href=q;a.download=base+'.png';document.body.appendChild(a);a.click();a.remove();
+      showToast('QR code downloaded');
+    }catch(e2){showToast('Could not download the QR code');}
+
+  }
+}
 // Narrowest tile that fits the longest name and the top row (with the widest status tag).
 // The grid then fits as many columns of that width as it can and stretches them to fill the row.
 function fitTiles(){const el=$('members'),tiles=el.querySelectorAll('.mtile');if(!tiles.length)return;const rw=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width;};
