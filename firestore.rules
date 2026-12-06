@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOrg() {
+      return request.auth != null
+        && request.auth.token.email.lower().matches('.*@csastandards[.]org');
+    }
+    function emailCode() {
+      return request.auth.token.email.lower().split('@')[0];
+    }
+    function isOwner(cid) {
+      return isOrg() && cid == emailCode();
+    }
+    function metaData(cid) {
+      return get(/databases/$(database)/documents/committees/$(cid)/meta/current).data;
+    }
+
+    // Global concurrent operator sign-in slots.
+    // Any org member may list them and write their own session document.
+    // The client enforces the max-count limit (MAX_OPERATOR_SESSIONS in MotionVote.html).
+    match /operatorSessions/{sid} {
+      allow read: if isOrg();
+      allow create, update: if isOrg()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.session == sid
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'device', 'session', 'ts']);
+      allow delete: if isOrg()
+        && (resource == null || resource.data.uid == request.auth.uid);
+    }
+
+    match /committees/{cid} {
+      allow read, write: if isOwner(cid);
+
+      // meta/current is public (voters read it). Anything else in meta is owner only.
+      match /meta/{docId} {
+        allow read: if docId == 'current' || isOwner(cid);
+        allow write: if isOwner(cid);
+      }
+      match /roster/{docId} {
+        allow read: if true;
+        allow write: if isOwner(cid);
+      }
+      match /private/{docId} {
+        allow read, write: if isOwner(cid);
+      }
+      match /votes/{voteId} {
+        allow read, delete: if isOwner(cid);
+
+        // Create only: the first vote for a member is final.
+        // target = the member the vote counts for.
+        // voter  = the proxy/alternate casting it (same as target if none).
+        // comment = optional rationale, allowed only on an AGAINST vote.
+        allow create: if metaData(cid).open == true
+          && request.resource.data.keys().hasOnly(['motionId', 'target', 'voter', 'vote', 'ts', 'proxyName', 'comment'])
+          && request.resource.data.motionId == metaData(cid).motionId
+          && request.resource.data.target is string
+          && request.resource.data.voter is string
+          && request.resource.data.target.matches('[a-z0-9-]{1,40}')
+          && request.resource.data.voter.matches('[a-z0-9-]{1,40}')
+          && (!('proxyName' in request.resource.data)
+              || (request.resource.data.proxyName is string && request.resource.data.proxyName.size() <= 60))
+          && voteId == request.resource.data.motionId + '_' + request.resource.data.target
+          && request.resource.data.vote in ['for', 'against', 'abstain']
+          && (request.resource.data.vote != 'abstain' || metaData(cid).abstainOn == true)
+          && (!('comment' in request.resource.data)
+              || (request.resource.data.vote == 'against'
+                  && request.resource.data.comment is string
+                  && request.resource.data.comment.size() <= 1000))
+          && request.resource.data.ts == request.time;
+      }
+    }
+  }
+}
