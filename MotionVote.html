@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Motion Vote – Operator</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23165c7d'/%3E%3Cpath d='M17 33l10 10 20-22' fill='none' stroke='white' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#eef1f5;--panel:#fff;--ink:#18202b;--muted:#667085;--line:#dfe3ea;--for:#1f9d63;--against:#d64545;--accent:#165c7d;--brand:#165c7d;--brand-ink:#32373c;--title:#165c7d}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:hidden}
 h1,h2{margin:0;font-weight:650}h2{font-size:16px}
 .eyebrow{font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--title);font-weight:700;margin-bottom:3px}
 .topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 26px;background:#fff;border-bottom:1px solid var(--line);gap:14px}
@@ -45,9 +45,9 @@ h1,h2{margin:0;font-weight:650}h2{font-size:16px}
 .stat-num{display:block;font-size:21px;font-weight:750;line-height:1.1}.stat-cap{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .stat.for .stat-num{color:var(--for)}.stat.against .stat-num{color:var(--against)}.stat.proxy .stat-num{color:#1f5eff}.stat.membership .stat-num{color:var(--brand-ink)}.stat.present .stat-num{color:var(--brand)}.stat.pending .stat-num{color:#8a6100}.stat.abstain .stat-num{color:#8a6100}
 .good{color:var(--for)}.bad{color:var(--against)}
-.action-row{display:flex;gap:8px;align-items:stretch;margin-top:10px}
+.action-row{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin-top:10px}
 .action-row .save-btn{flex:1}
-.btn .nw{white-space:nowrap}.btn .bi{width:1.05em;height:1.05em;margin-left:6px;vertical-align:-.15em}.btn .bi-pdf{width:1.05em;height:1.3em;vertical-align:-.3em}
+.btn .nw{white-space:nowrap}.btn .bi{width:1.05em;height:1.05em;margin-left:.35em;vertical-align:-.15em;flex:none}.btn .bi-pdf{width:1.05em;height:1.3em;vertical-align:-.3em}
 .abstain-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin-bottom:9px}
 .abstain-row label{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;cursor:pointer}.abstain-row input{width:15px;height:15px;accent-color:var(--accent);margin:0}
 .opened-row{display:flex;align-items:center;gap:9px;margin:0 0 9px;font-size:13px;flex-wrap:wrap}
@@ -78,16 +78,45 @@ h1,h2{margin:0;font-weight:650}h2{font-size:16px}
 .modal-actions{display:flex;gap:8px;justify-content:flex-end}
 @media(max-width:1100px){.brand-logo{max-width:170px}.brand-copy h1{font-size:24px}.layout{grid-template-columns:minmax(360px,.95fr) minmax(430px,1.05fr)}}
 @media(max-width:980px){.layout{grid-template-columns:1fr}.member-list{max-height:520px}}
-@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:760px){.topbar{align-items:flex-start;flex-direction:column}.brand-logo{height:34px}.brand-sep{height:38px}.brand-copy h1{font-size:23px}.top-actions{width:100%;justify-content:flex-start}}
+@media(max-width:760px){.topbar{align-items:flex-start;flex-direction:column;padding:10px 14px}.brand-logo{height:34px}.brand-sep{height:38px}.brand-copy h1{font-size:22px;white-space:normal}.top-actions{width:100%;justify-content:flex-start}.layout{padding:12px 14px 28px}.panel{padding:14px}}
+@media(max-width:560px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .topbar{padding:10px 12px;gap:10px}
+  .layout{padding:10px 12px 24px;gap:12px}
+  .panel{padding:12px;border-radius:10px}
+  .panel-head{margin-bottom:10px;flex-wrap:wrap}
+  .brand-copy h1{font-size:20px}
+  .brand-logo{height:30px;max-width:150px}
+  .motion-row{flex-direction:column}
+  .motion-row input#committee{flex:1 1 auto;width:100%;max-width:none}
+  .action-row{gap:6px}
+  .action-row .btn{flex:1 1 calc(50% - 6px);min-width:min(100%,148px);min-height:42px;padding:10px 12px;font-size:13.5px}
+  .resultrow{grid-template-columns:1fr 1fr;grid-auto-flow:row;grid-auto-columns:1fr;gap:8px}
+  .resultrow .result{grid-column:1/-1;order:-1}
+  .resultrow .stat.big .stat-num{font-size:28px}
+  .result-label{font-size:20px}
+  .chip{max-width:100%}
+  .toast{right:12px;left:12px;bottom:12px;text-align:center}
+  .rsearch{flex-wrap:wrap}.rsearch .rs-box{flex:1 1 100%;max-width:none}.rsearch .rs-n{max-width:none}
+  .toolbar{gap:6px}.toolbar .btn{min-height:40px}
+  .modal{padding:18px 16px;width:min(440px,94vw)}
+  .modal-actions{flex-direction:column-reverse}.modal-actions .btn{width:100%;min-height:42px}
+  .authbox{padding:18px 16px;width:min(400px,94vw)}
+  .authbox .row{flex-direction:column}.authbox .row .btn{width:100%;min-height:42px}
+  .sp{width:100%;max-width:100vw;padding:16px 14px}
+  #members.member-list{grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr));gap:6px}
+  .mtile{min-height:58px}
+  .mtile .check input{width:22px;height:22px}
+}
 
 .layout.one{grid-template-columns:1fr!important;gap:14px}
-.action-row .btn{flex:1}.stats{grid-template-columns:repeat(6,1fr)}
+.action-row .btn{flex:1 1 auto;min-width:0}.stats{grid-template-columns:repeat(6,1fr)}
 .btn.link-go{border-color:#165c7d;color:#165c7d;background:#eaf3f7}.btn.link-go:hover{background:#d9eaf1}
 .resultrow{display:grid;grid-template-columns:150px 1fr;grid-auto-flow:column;grid-auto-columns:150px;gap:10px;margin:0 0 11px;align-items:stretch}
 .resultrow .result{margin:0;display:flex;flex-direction:column;justify-content:center}
 .resultrow .stat.big{display:flex;flex-direction:column;justify-content:center;padding:10px 8px;width:auto}.resultrow .stat.big.hidden{display:none}.resultrow .stat.big .stat-num{font-size:40px;line-height:1}.resultrow .stat.big .stat-cap{font-size:11px;margin-top:4px}
 @media(max-width:900px){.stats{grid-template-columns:repeat(3,1fr)}.resultrow{grid-template-columns:100px 1fr;grid-auto-columns:100px}}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)!important}.resultrow{grid-template-columns:1fr 1fr!important;grid-auto-flow:row;grid-auto-columns:1fr}.resultrow .result{grid-column:1/-1;order:-1}.resultrow .stat.big .stat-num{font-size:28px}}
 .confirm-prev{display:block;width:100%;max-height:58vh;object-fit:contain;border:1px solid var(--line);border-radius:8px;margin:8px 0 12px;background:#fff}
 .sp{position:fixed;top:0;right:0;bottom:0;width:390px;max-width:94vw;background:#fff;box-shadow:-10px 0 34px rgba(0,0,0,.18);z-index:40;transform:translateX(105%);transition:transform .2s ease;padding:18px 20px;overflow:auto;display:flex;flex-direction:column;gap:16px}
 .sp.open{transform:none}.spback{position:fixed;inset:0;z-index:39;background:rgba(15,23,42,.28);display:none}.spback.open{display:block}
@@ -206,8 +235,8 @@ table.ed tr.dup .ed-in{border-color:#e0a800;background:#fff8e6}
     </div>
     <div class="action-row">
       <button id="voteToggle" class="btn primary" onclick="toggleVoting()">Open Voting</button>
-      <button id="copyLinkBtn" class="btn hidden" onclick="copyFormLink()">Copy Voting Link <svg class="bi" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6.354 5.5H4a3 3 0 0 0 0 6h3a3 3 0 0 0 2.83-4H9c-.086 0-.17.01-.25.031A2 2 0 0 1 7 10.5H4a2 2 0 1 1 0-4h1.535c.218-.376.495-.708.82-1z"/><path fill="currentColor" d="M9 5.5a3 3 0 0 0-2.83 4h1.098A2 2 0 0 1 9 6.5h3a2 2 0 1 1 0 4h-1.535a4.02 4.02 0 0 1-.82 1H12a3 3 0 1 0 0-6H9z"/></svg></button>
-      <button id="openLinkBtn" class="btn link-go hidden" onclick="openFormLink()">Open Voting Page ↗</button>
+      <button id="copyLinkBtn" class="btn hidden" onclick="copyFormLink()">Copy Voting <span class="nw">Link<svg class="bi" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6.354 5.5H4a3 3 0 0 0 0 6h3a3 3 0 0 0 2.83-4H9c-.086 0-.17.01-.25.031A2 2 0 0 1 7 10.5H4a2 2 0 1 1 0-4h1.535c.218-.376.495-.708.82-1z"/><path fill="currentColor" d="M9 5.5a3 3 0 0 0-2.83 4h1.098A2 2 0 0 1 9 6.5h3a2 2 0 1 1 0 4h-1.535a4.02 4.02 0 0 1-.82 1H12a3 3 0 1 0 0-6H9z"/></svg></span></button>
+      <button id="openLinkBtn" class="btn link-go hidden" onclick="openFormLink()">Open Voting <span class="nw">Page ↗</span></button>
       <button id="qrShowBtn" class="btn hidden" onclick="showQrBig()">Show QR <span class="nw">Code<svg class="bi" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M1 1h6v6H1zM2 2v4h4V2zM3 3h2v2H3zM9 1h6v6H9zM10 2v4h4V2zM11 3h2v2h-2zM1 9h6v6H1zM2 10v4h4v-4zM3 11h2v2H3zM9 9h2v2H9zM13 9h2v2h-2zM11 11h2v2h-2zM9 13h2v2H9zM13 13h2v2h-2z"/></svg></span></button>
       <button class="btn save-btn" onclick="saveSnapshot()" title="Saves a PDF listing every vote, rationale and who submitted it" aria-label="Save Report (PDF)">Save <span class="nw">Report<svg class="bi bi-pdf" viewBox="0 0 16 20" aria-hidden="true" focusable="false"><path d="M3 1.5h7l3.5 3.5v13.5H3z" fill="#fff" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M10 1.5V5h3.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><rect x="0.5" y="9.5" width="12.5" height="6.5" rx="1.2" fill="#d64545"/><text x="6.75" y="14.6" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="5.2" font-weight="700" fill="#fff">PDF</text></svg></span></button>
       <button class="btn danger" onclick="newMotion()">Start New Motion</button>
@@ -240,7 +269,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 76</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 77</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
