@@ -266,14 +266,14 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="link-row"><label for="formLink">Voting page link</label><div class="link-in"><input type="text" id="formLink" readonly onfocus="this.select()" autocomplete="off" spellcheck="false"><button class="btn small" onclick="copyFormLink()">Copy</button><button class="btn small link-go" onclick="openFormLink()">Open ↗</button></div></div>
   <div class="qr-row"><label>QR code</label><p class="muted" style="margin:0 0 8px;font-size:13px;line-height:1.4">Generated automatically from the voting page link when you click <b>Show QR Code</b>.</p><button type="button" class="btn small" onclick="downloadQR()">Download QR code</button></div>
   <div class="abstain-row"><label><input type="checkbox" id="dispBtnToggle" onchange="setDispBtn(this.checked)"> Show the Open Display button</label><span class="muted">Turn off to hide it from the header.</span></div>
-  <div class="abstain-row"><label><input type="checkbox" id="groupStatusToggle" onchange="setGroupByStatus(this.checked)"> Group members by attendance &amp; vote</label><span class="muted">On: present+voted, present+pending, absent+voted, absent. Off: Sort menu only (paste or A–Z).</span></div>
+  <div class="opened-row"><label for="groupMode">Member grouping</label><select id="groupMode" class="sort-sel" onchange="setGroupMode(this.value)" title="How to group the roster before applying the Sort menu"><option value="attendance">Attendance only</option><option value="status">Attendance &amp; vote</option><option value="none">Sort menu only</option></select><span class="muted">Then ordered by the Sort menu (paste / name).</span></div>
   <div class="opened-row"><label for="saveMode">Save reports</label><select id="saveMode" class="sort-sel" onchange="setSaveMode(this.value)"><option value="download">As a browser download</option><option value="folder">To a chosen folder</option></select><span class="muted">File name: committee, motion, date and time</span></div>
   <div class="opened-row" id="folderRow"><label>Report folder</label><span class="muted" id="folderName">Not set — first save asks</span><button class="btn small" onclick="chooseSnapshotFolder()">Change folder</button></div>
   <div class="abstain-row"><label><input type="checkbox" id="abstainToggle" onchange="setAbstain(this.checked)"> Allow abstentions</label><span class="muted">Not counted as votes cast.</span></div>
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 84</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 86</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -281,13 +281,16 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
 <div id="toast" class="toast"></div>
 <div id="confirmBack" class="modal-back hidden"><div class="modal" role="dialog" aria-modal="true"><h3>Save report?</h3><p id="confirmText">Save a PDF report of the current results?</p><img id="confirmPrev" class="confirm-prev hidden" alt="Snapshot preview"><div class="modal-actions"><button class="btn" id="confirmChange">Change location…</button><button class="btn" id="confirmNo">Don't save</button><button class="btn primary" id="confirmYes">Save report</button></div></div></div>
 <script>
-let snapshotDir=null,roster=[],attendance={},manualVotes={},abstainOn=false,motion={title:'',description:'',start:null,open:false},displayWin=null,toastTimer=null,editingRoster=false,committeeNo='',confirmOpen=false,sortMode='pasted',groupByStatus=true,dispBtnOn=true,saveMode='download',formLink='';
+let snapshotDir=null,roster=[],attendance={},manualVotes={},abstainOn=false,motion={title:'',description:'',start:null,open:false},displayWin=null,toastTimer=null,editingRoster=false,committeeNo='',confirmOpen=false,sortMode='pasted',groupMode='attendance',dispBtnOn=true,saveMode='download',formLink='';
 const $=id=>document.getElementById(id);
 function norm(s){return (s||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g,'');}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function downloadBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
-function save(){if(!inControl())return;fbSync();localStorage.setItem('motionVote',JSON.stringify({roster,attendance,manualVotes,abstainOn,motion,committeeNo,sortMode,groupByStatus,dispBtnOn,saveMode}));}
-function load(){try{const d=JSON.parse(localStorage.getItem('motionVote')||'{}');roster=d.roster||[];attendance=d.attendance||{};manualVotes=d.manualVotes||{};abstainOn=!!d.abstainOn;committeeNo=d.committeeNo||'';sortMode=d.sortMode||'pasted';groupByStatus=d.groupByStatus!==false;dispBtnOn=d.dispBtnOn!==false;saveMode=d.saveMode==='folder'?'folder':'download';formLink='';motion=Object.assign({title:'',description:'',start:null,open:false},d.motion||{});}catch(e){}}
+function save(){if(!inControl())return;fbSync();localStorage.setItem('motionVote',JSON.stringify({roster,attendance,manualVotes,abstainOn,motion,committeeNo,sortMode,groupMode,dispBtnOn,saveMode}));}
+function load(){try{const d=JSON.parse(localStorage.getItem('motionVote')||'{}');roster=d.roster||[];attendance=d.attendance||{};manualVotes=d.manualVotes||{};abstainOn=!!d.abstainOn;committeeNo=d.committeeNo||'';sortMode=d.sortMode||'pasted';
+  if(d.groupMode==='none'||d.groupMode==='attendance'||d.groupMode==='status')groupMode=d.groupMode;
+  else groupMode=(d.groupByStatus===false)?'none':'attendance';
+  dispBtnOn=d.dispBtnOn!==false;saveMode=d.saveMode==='folder'?'folder':'download';formLink='';motion=Object.assign({title:'',description:'',start:null,open:false},d.motion||{});}catch(e){}}
 function showToast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
 function confirmSnapshot(pv){
   return new Promise(resolve=>{
@@ -698,20 +701,23 @@ function memberLabel(m){
   return (m.id||((l+(f?', '+f:''))||f||''));
 }
 function sortMembers(list){
-  // Optional groups: present+voted → present+not voted → absent+voted → absent+not voted.
-  // Within a group (or for the whole list if grouping is off): sortMode first/last/pasted.
+  // groupMode: status = present+voted → present+pending → absent+voted → absent
+  //            attendance = present → absent
+  //            none = Sort menu only (paste / first / last)
   const hasVote=m=>m.vote==='for'||m.vote==='against'||m.vote==='abstain'||m.vote==='proxy';
-  const tier=m=>(m.present?0:2)+(hasVote(m)?0:1);
+  const tierStatus=m=>(m.present?0:2)+(hasVote(m)?0:1);
+  const tierAttend=m=>m.present?0:1;
   const key=sortMode==='first'?(m=>[m.first||'',m.last||'']):(m=>[m.last||'',m.first||'']);
   const cmp=(a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:'base'});
   return list.map((m,i)=>({m,i})).sort((a,b)=>{
-    if(groupByStatus){const t=tier(a.m)-tier(b.m);if(t)return t;}
+    if(groupMode==='status'){const t=tierStatus(a.m)-tierStatus(b.m);if(t)return t;}
+    else if(groupMode==='attendance'){const t=tierAttend(a.m)-tierAttend(b.m);if(t)return t;}
     if(sortMode==='pasted')return a.i-b.i;
     const x=key(a.m),y=key(b.m);return cmp(x[0],y[0])||cmp(x[1],y[1])||a.i-b.i;
   }).map(x=>x.m);
 }
 function setSort(v){sortMode=v;save();render();}
-function setGroupByStatus(v){groupByStatus=!!v;save();render();}
+function setGroupMode(v){groupMode=(v==='none'||v==='attendance')?v:'status';save();render();}
 function setDispBtn(v){dispBtnOn=v;save();render();}
 function setSaveMode(v){saveMode=v==='folder'?'folder':'download';save();render();}
 function linkBtns(){const ok=!!(effectiveLink()&&cid);['copyLinkBtn','openLinkBtn'].forEach(i=>$(i).classList.toggle('hidden',!ok));}
@@ -841,7 +847,7 @@ function applyRosterFilter(){const inp=$('rosterSearch');if(!inp)return;const q=
 function clearRosterSearch(focus){const inp=$('rosterSearch');inp.value='';applyRosterFilter();if(focus)inp.focus();}
 function setManual(id,kind){const key=norm(id);if(manualVotes[key]===kind)delete manualVotes[key];else manualVotes[key]=kind;save();render();}
 function render(){pasteRender();const s=compute(),st=s.stats,m=s.motion,res=s.result;
-  $('abstainToggle').checked=abstainOn;$('dispBtnToggle').checked=dispBtnOn;const gst=$('groupStatusToggle');if(gst)gst.checked=groupByStatus;$('saveMode').value=saveMode;$('folderRow').classList.toggle('hidden',saveMode!=='folder');$('formLink').value=effectiveLink();linkBtns();$('openDisplayBtn').classList.toggle('hidden',!dispBtnOn);$('sortMode').value=sortMode;{let cq='';try{cq=currentQR();}catch(e){qrErr=String(e&&e.message||e);}$('qrShowBtn').classList.toggle('hidden',!cq);}$('abstainRow').classList.toggle('hidden',!abstainOn);
+  $('abstainToggle').checked=abstainOn;$('dispBtnToggle').checked=dispBtnOn;const gm=$('groupMode');if(gm)gm.value=groupMode;$('saveMode').value=saveMode;$('folderRow').classList.toggle('hidden',saveMode!=='folder');$('formLink').value=effectiveLink();linkBtns();$('openDisplayBtn').classList.toggle('hidden',!dispBtnOn);$('sortMode').value=sortMode;{let cq='';try{cq=currentQR();}catch(e){qrErr=String(e&&e.message||e);}$('qrShowBtn').classList.toggle('hidden',!cq);}$('abstainRow').classList.toggle('hidden',!abstainOn);
   $('headerState').textContent=m.open?'VOTING OPEN':(m.start?'VOTING CLOSED':'NO MOTION');$('headerState').className='pill '+(m.open?'live':'');
   $('voteToggle').textContent=m.open?'Close Voting':(m.id&&m.start?'Reopen Voting':'Open Voting');$('voteToggle').className='btn '+(m.open?'danger':'primary');
   $('motionHint').textContent=m.open?'Voting is open. Responses update automatically.':(m.start?(m.id?'Voting is closed. Reopen Voting continues this motion; Start New Motion begins a fresh one.':'Voting is closed.'):'Set the motion details, then open voting.');
