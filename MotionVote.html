@@ -87,8 +87,10 @@ h1,h2{margin:0;font-weight:650}h2{font-size:16px}
   .panel-head{margin-bottom:10px;flex-wrap:wrap}
   .brand-copy h1{font-size:20px}
   .brand-logo{height:30px;max-width:150px}
-  .motion-row{flex-direction:column}
-  .motion-row input#committee{flex:1 1 auto;width:100%;max-width:none}
+  .motion-row{flex-direction:row;align-items:center;gap:6px;margin-bottom:8px}
+  .motion-row input#committee{flex:0 0 4.5rem;width:4.5rem;max-width:4.5rem;min-width:0;height:36px;padding:4px 6px;font-size:13px;line-height:1.2}
+  .motion-row input#title{flex:1 1 auto;min-width:0;height:36px;padding:4px 10px;font-size:14px}
+  .motion-row input#committee::placeholder{font-size:10px}
   .action-row{gap:6px}
   .action-row .btn{flex:1 1 calc(50% - 6px);min-width:min(100%,148px);min-height:42px;padding:10px 12px;font-size:13.5px}
   .resultrow{grid-template-columns:1fr 1fr;grid-auto-flow:row;grid-auto-columns:1fr;gap:8px}
@@ -269,7 +271,7 @@ Karen   Smith"></textarea><div id="pastePrev" class="hidden"></div><div class="p
   <div class="opened-row"><label>Connection &amp; control</label><button class="btn small" onclick="diagRefresh()">Refresh</button></div>
   <div class="muted" id="diagBox" style="font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word">Open Settings to check.</div>
   <div class="opened-row"><label>Stuck on "not in control"?</label><button class="btn small danger" onclick="forceControl()">Force control now</button></div>
-  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 77</div>
+  <div class="muted" style="margin-top:auto;font-size:11px">Page version: build 78</div>
 </aside>
 <div id="authBack" class="authback hidden"><div class="authbox"><h3>Operator sign-in</h3><p>Enter your @csastandards.org email address to continue.</p><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="username"><div id="authOldWrap" class="hidden"><label for="authOld">Your old password (needed once)</label><input id="authOld" type="password" autocomplete="current-password"></div><div class="msg" id="authMsg"></div><div class="row"><button class="btn primary" id="authGo" onclick="doContinue()">Continue</button></div></div></div>
 <div id="lockBack" class="authback hidden" role="dialog" aria-modal="true"><div class="authbox"><h3 id="lockTitle"></h3><p id="lockText"></p><p id="lockNote" class="muted" style="font-size:12px;margin:0 0 6px;min-height:14px"></p><div class="row"><button class="btn primary" id="lockGo" onclick="takeOver()"></button></div></div></div>
@@ -578,6 +580,7 @@ function takeOver(){adoptNext=true;myClaimAt=Date.now();claimUntil=myClaimAt+200
 let adoptNext=false;
 async function dbGained(r){if(!tabOk)return;const fromElsewhere=!!(r.prev&&r.prev!==sessionId)||adoptNext;adoptNext=false;
   if(fbUnsub){try{fbUnsub();}catch(e){}fbUnsub=null;}fbSubId=null;fbVotes=[];if(Date.now()-myClaimAt>20000||!myClaimAt)myClaimAt=Date.now();claimUntil=0;dbOk=true;ctlSay('claim');myGrabAt=Date.now();stopDevPoll();hideLock();watchLease();startBeat();$('lockGo').disabled=false;
+  chipNow(); // update Online chip immediately — do not wait for roster adopt
   if(fromElsewhere||!roster.length){try{await adoptRemote();}catch(e){if(fromElsewhere)fbErr(e);}}
   fbRosterSig='';fbMetaSig='';fbPrivSig='';chipNow();save();render();if(fromElsewhere)showToast('Loaded the current motion, roster and attendance');}
 async function dbAcquire(force){clearTimeout(retryT);
@@ -602,6 +605,9 @@ function watchLease(){if(leaseUnsub)return;leaseUnsub=FBAPI.watchLease(cid,d=>{
   // cached copy, or our write can still carry a pending timestamp. Acting on that made the page
   // pause itself the moment it won, which is the endless "not in control" loop.
   if(!d.ms||d.ms<myGrabAt)return;
+  // Grace period after taking control: the previous device's last heartbeat can arrive with a
+  // server timestamp slightly after our client clock, which used to flip the chip red then green.
+  if(Date.now()-myGrabAt<10000)return;
   loseDb(d);});}
 function startBeat(){clearInterval(beatT);beatT=setInterval(()=>{if(!dbOk)return;FBAPI.heartbeat(cid,sessionId,deviceLabel()).then(r=>{if(r&&r.lost&&r.ms&&r.ms>=myGrabAt)loseDb(r);}).catch(()=>{});},LEASE_BEAT_MS);}
 function loseDb(info,quiet){const was=dbOk;dbOk=false;clearTimeout(fbT);clearTimeout(retryT);clearInterval(beatT);beatT=null;if(leaseUnsub){leaseUnsub();leaseUnsub=null;}
@@ -610,11 +616,13 @@ function loseDb(info,quiet){const was=dbOk;dbOk=false;clearTimeout(fbT);clearTim
 // A single clashing record is not proof that another page owns control: check once more before
 // pausing the screen, so a write that crossed ours cannot freeze both pages.
 function confirmLoss(info){clearTimeout(lossT);
+  // Wait long enough for the other device's takeover + first heartbeats to settle, so this
+  // page does not immediately steal control back and flicker the Online chip.
   lossT=setTimeout(()=>{if(dbOk)return;
     if(!tabOk||!fbUser||!fbCommitteeOk||!window.FBAPI){showLock('device-lost',info);return;}
     FBAPI.acquire(cid,sessionId,deviceLabel(),false,LEASE_STALE_MS).then(r=>{
       if(r&&r.ok){dbGained(r);return;}
-      showLock('device-lost',(info&&info.device)?info:(r||{}));}).catch(()=>showLock('device-lost',info));},1600);}
+      showLock('device-lost',(info&&info.device)?info:(r||{}));}).catch(()=>showLock('device-lost',info));},4000);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;chipNow();
   if(dbOk&&window.FBAPI){FBAPI.heartbeat(cid,sessionId,deviceLabel()).catch(()=>{});return;}
   startDevPoll();startTabPoll();});
@@ -679,7 +687,19 @@ function exportVotes(){const s=compute();
   s.unmatched.forEach(u=>rows.push([com,title,desc,u.g+' (not on the roster)',String(u.vote||'').toUpperCase(),'','Online',u.f&&u.f!==u.g?u.f:'','']));
   if(rows.length<2){showToast('No votes to export yet');return;}
   downloadBlob(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),(snapFileName().replace(/\.pdf$/,'')||'votes')+' - votes.csv');showToast('Votes exported ('+(rows.length-1)+')');}
-function sortMembers(list){if(sortMode==='pasted')return list;const k=sortMode==='first'?(m=>[m.first,m.last]):(m=>[m.last,m.first]);const c=(a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:'base'});return list.slice().sort((a,b)=>{const x=k(a),y=k(b);return c(x[0],y[0])||c(x[1],y[1]);});}
+function sortMembers(list){
+  // Groups: present+voted → present+not voted → absent+voted → absent+not voted.
+  // Within a group: alpha by sortMode (first/last), or original order when "pasted".
+  const hasVote=m=>m.vote==='for'||m.vote==='against'||m.vote==='abstain'||m.vote==='proxy';
+  const tier=m=>(m.present?0:2)+(hasVote(m)?0:1);
+  const key=sortMode==='first'?(m=>[m.first||'',m.last||'']):(m=>[m.last||'',m.first||'']);
+  const cmp=(a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:'base'});
+  return list.map((m,i)=>({m,i})).sort((a,b)=>{
+    const t=tier(a.m)-tier(b.m);if(t)return t;
+    if(sortMode==='pasted')return a.i-b.i;
+    const x=key(a.m),y=key(b.m);return cmp(x[0],y[0])||cmp(x[1],y[1])||a.i-b.i;
+  }).map(x=>x.m);
+}
 function setSort(v){sortMode=v;save();render();}
 function setDispBtn(v){dispBtnOn=v;save();render();}
 function setSaveMode(v){saveMode=v==='folder'?'folder':'download';save();render();}
@@ -949,7 +969,7 @@ function layout(){var el=document.getElementById('tiles'),ms=(window.__s||{}).me
  if(best.fs<10){el.classList.add('scroll');var cc=Math.max(1,Math.floor((W2+gap)/(wId*13+pad+gap)));el.style.setProperty('--cols',cc);el.style.setProperty('--fs','13px');el.style.setProperty('--fp','9px');return;}
  el.style.setProperty('--cols',best.c);el.style.setProperty('--rows',Math.ceil(n/best.c));el.style.setProperty('--fs',(Math.floor(best.fs*10)/10)+'px');el.style.setProperty('--fp',(Math.floor(best.fs*5)/10)+'px');}
 window.addEventListener('resize',layout);if(window.ResizeObserver)new ResizeObserver(layout).observe(document.getElementById('tiles'));
-window.addEventListener('message',function(e){var s=e.data;if(!s||!s.stats)return;s.members=s.members.slice().sort(function(a,b){return ((a.present?0:1)-(b.present?0:1))||String(a.id).toLowerCase().localeCompare(String(b.id).toLowerCase());});window.__s=s;var im=document.getElementById('qrImg');if(s.qr){if(im.getAttribute('src')!==s.qr)im.src=s.qr;qb.style.display='';}else{qb.style.display='none';qrShow(false);}
+window.addEventListener('message',function(e){var s=e.data;if(!s||!s.stats)return;/* Keep operator sort order: present+voted, present+pending, absent+voted, absent+pending */s.members=s.members.slice();window.__s=s;var im=document.getElementById('qrImg');if(s.qr){if(im.getAttribute('src')!==s.qr)im.src=s.qr;qb.style.display='';}else{qb.style.display='none';qrShow(false);}
 document.getElementById('title').textContent=s.motion.title||'Motion Vote';
 var dd=document.getElementById('desc'),det=String(s.motion.description||'').trim();if(det){dd.textContent=det;dd.className='desc';}else if(s.result.status!=='none'){dd.textContent='Motion details have not been entered.';dd.className='desc none';}else{dd.textContent='';dd.className='desc';}
 document.getElementById('qv').textContent=s.stats.quorum?'YES':'NO';document.getElementById('q').className='q '+(s.stats.quorum?'ok':'bad');document.getElementById('s1').textContent=s.stats.for;document.getElementById('s2').textContent=s.stats.against;document.getElementById('s6').textContent=s.stats.abstain;document.getElementById('abBox').style.display=s.stats.abstain_on?'':'none';document.getElementById('s3').textContent=s.stats.pending;document.getElementById('s4').textContent=s.stats.present;document.getElementById('s5').textContent=s.stats.quorum_required;
